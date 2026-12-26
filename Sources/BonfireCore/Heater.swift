@@ -7,6 +7,8 @@ import Synchronization
 
 private let cycleSeconds = 0.1
 private let stopSeconds = 2.0
+/// Three of the longest waits between two checks of the control loop.
+private let effortSeconds = 15.0
 private let randomSteps = 20_000
 /// Enough independent work to keep all of a core's arithmetic units busy: with a quarter of it,
 /// an M3 Pro drew about 3 W less.
@@ -18,11 +20,13 @@ private let matrixSize = 2048
 func busySeconds(_ effort: Double) -> Double { effort * cycleSeconds }
 
 /// Does a small piece of work and returns false when it fails.
-typealias Work = () -> Bool
+package typealias Work = () -> Bool
 
 /// Runs each worker on its own thread, at zero effort until told otherwise.
 final class Heater: Sendable {
   private let effort = Atomic(0.0)
+  /// Uptime in nanoseconds.
+  private let effortEnds = Atomic<UInt64>(0)
   private let running = Atomic(true)
   private let healthy = Atomic(true)
   private let threads = DispatchGroup()
@@ -42,7 +46,18 @@ final class Heater: Sendable {
 
   var isHeating: Bool { healthy.load(ordering: .relaxed) }
 
-  func setEffort(_ value: Double) { effort.store(value, ordering: .relaxed) }
+  /// The effort ends by itself unless it is set again, so a control loop that is stuck, for
+  /// example on output that nobody reads, cannot leave the heat on without its checks.
+  func setEffort(_ value: Double, lifetime: Double = effortSeconds) {
+    let ends = DispatchTime.now() + lifetime
+    effortEnds.store(ends.uptimeNanoseconds, ordering: .relaxed)
+    effort.store(value, ordering: .relaxed)
+  }
+
+  private var currentEffort: Double {
+    let isFresh = DispatchTime.now().uptimeNanoseconds < effortEnds.load(ordering: .relaxed)
+    return isFresh ? effort.load(ordering: .relaxed) : 0
+  }
 
   /// Returns when every worker has ended, or when its patience does: a stalled GPU may never
   /// answer, and a worker that is still stuck ends with the program.
@@ -54,7 +69,7 @@ final class Heater: Sendable {
   private func heat(_ work: Work) {
     while running.load(ordering: .relaxed) {
       let start = ContinuousClock.now
-      let busy = Duration.seconds(busySeconds(effort.load(ordering: .relaxed)))
+      let busy = Duration.seconds(busySeconds(currentEffort))
       while ContinuousClock.now - start < busy {
         guard autoreleasepool(invoking: work) else {
           healthy.store(false, ordering: .relaxed)

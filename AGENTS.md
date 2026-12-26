@@ -20,13 +20,14 @@ uv sync
 | Test | `uv run pytest` |
 | Format | `uv run ruff format` |
 | Full check (what CI runs) | `uv run ruff check && uv run ruff format --check && uv run pytest` |
-| Swift full check (what CI runs) | `swift format lint --strict -r Sources tests/BonfireCoreTests Package.swift && swift test` |
+| Run the Swift version | `swift run -c release bonfire` |
+| Swift full check (what CI runs) | `swift format lint --strict -r Sources tests/BonfireCoreTests tests/FakeBonfire Package.swift && swift test` |
 
 ## Layout
 
 - `src/bonfire/`: the application. `cli.py` is the command, `dashboard.py` the live view, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes, `awake.py` the sleep prevention.
-- `Sources/BonfireCore/`: the Swift version, in progress (see `TASKS.md`). `Session.swift` is the control loop, `Options.swift` the command line, `Layout.swift` the dashboard layout, `Sensors.swift` the macOS readings, `Awake.swift` the sleep prevention, `Heater.swift` the CPU and GPU work.
-- `tests/`: the Python tests. The Swift tests are in `tests/BonfireCoreTests/`.
+- `Sources/BonfireCore/`: the Swift version, in progress (see `TASKS.md`). `Session.swift` is the control loop, `Options.swift` the command line, `Layout.swift` the dashboard layout, `Sensors.swift` the macOS readings, `Awake.swift` the sleep prevention, `Heater.swift` the CPU and GPU work, `Terminal.swift` the menu, keys, signals and live view, `Bonfire.swift` the command. `Sources/bonfire/` only starts it.
+- `tests/`: the Python tests. The Swift tests are in `tests/BonfireCoreTests/`; `tests/FakeBonfire/` is the real command with fake sensors and no heat, for the terminal tests.
 - `docs/decisions/`: decision records.
 
 ## Conventions
