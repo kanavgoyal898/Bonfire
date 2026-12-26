@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - `bonfire` warms the Mac with CPU and GPU work, with `--target` and `--minutes`, and prints a status line every 5 seconds. (#2)
 - A live dashboard in the terminal, centered, with a violet-to-red spectrum that works on light and dark terminals: case and chip temperature, effort, time left and a graph of the case temperature. Press `q` to stop. Piped output keeps the plain status lines. (#3)
+- The Mac no longer goes to sleep on its own during a session. Closing the lid still puts it to sleep. (#5)
 
 ### Changed
 

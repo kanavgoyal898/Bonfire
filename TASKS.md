@@ -6,5 +6,5 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Heater with plain text output: read temperatures without sudo, run heavy work on the CPU and the GPU, ease off near `--target`, stop after `--minutes`, on serious thermal pressure or on failed readings, and leave no workers behind. Measure the heat output before choosing the compute library, and record the choice in `docs/decisions/`. (#2)
 - [x] Live dashboard: case and chip temperature, history graph, effort, time left, and `q` or Ctrl-C to stop (#3)
 - [x] Infinite defaults: without options, heat at full effort until `q` (#4)
-- [ ] Stay awake: prevent idle sleep during a session
+- [x] Stay awake: prevent idle sleep during a session (#5)
 - [ ] Start menu: set the target and the minutes at the start of every session in a terminal, with any given options filled in
