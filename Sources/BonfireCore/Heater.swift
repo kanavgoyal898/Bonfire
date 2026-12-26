@@ -18,7 +18,7 @@ private let matrixSize = 2048
 func busySeconds(_ effort: Double) -> Double { effort * cycleSeconds }
 
 /// Does a small piece of work and returns false when it fails.
-typealias Work = () -> Bool
+package typealias Work = () -> Bool
 
 /// Runs each worker on its own thread, at zero effort until told otherwise.
 final class Heater: Sendable {

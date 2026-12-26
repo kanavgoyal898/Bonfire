@@ -1,0 +1,115 @@
+// The bonfire command.
+
+import Foundation
+
+/// The parts of a Mac that a session needs, so that tests can replace them.
+package struct Machine {
+  let sensors: () throws(SensorError) -> () throws -> Reading
+  let pressure: () -> Int
+  let workers: () -> [@Sendable () -> Work]
+
+  package init(
+    sensors: @escaping () throws(SensorError) -> () throws -> Reading,
+    pressure: @escaping () -> Int,
+    workers: @escaping () -> [@Sendable () -> Work]
+  ) {
+    self.sensors = sensors
+    self.pressure = pressure
+    self.workers = workers
+  }
+
+  package static var thisMac: Machine {
+    Machine(
+      sensors: { () throws(SensorError) in try MacSensors().read },
+      pressure: thermalPressure,
+      workers: {
+        let cores = ProcessInfo.processInfo.activeProcessorCount
+        return Array(repeating: { RandomArithmetic.worker() }, count: cores)
+          + [{ randomMatrixWorker() }]
+      }
+    )
+  }
+}
+
+/// Seconds between two status lines in a pipe or a log, where a dashboard makes no sense.
+private let plainTick = 5.0
+
+private func complain(_ message: String) {
+  FileHandle.standardError.write(Data("bonfire: \(message)\n".utf8))
+}
+
+/// Run the command and return its exit code.
+package func bonfire(_ arguments: [String], on machine: Machine) -> Int32 {
+  do {
+    guard case .run(let options) = try parse(arguments) else {
+      print(usage)
+      return 0
+    }
+    let read = try machine.sensors()
+    catchSignals()
+    let inTerminal = isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1
+    let stop = try heat(
+      inTerminal ? try menu(options) : options, on: machine, read: read, inTerminal: inTerminal)
+    switch stop {
+    case .timeUp, .user: print(stop == .user ? "\n\(stop.rawValue)" : stop.rawValue)
+    default:
+      complain(stop.rawValue)
+      return 1
+    }
+    return 0
+  } catch let error as UsageError {
+    complain("\(error.message). Try bonfire --help.")
+    return 2
+  } catch let error as SensorError {
+    complain("cannot start: \(error.message).")
+    return 1
+  } catch {
+    if let signal = (error as? Left)?.signal { return 128 + signal }
+    print("\n\(Stop.user.rawValue)")
+    return 0
+  }
+}
+
+private func heat(
+  _ options: Options, on machine: Machine, read: () throws -> Reading, inTerminal: Bool
+) throws(Left) -> Stop {
+  var terminated = false
+  let stop = keepingAwake {
+    let heater = Heater(workers: machine.workers())
+    defer { heater.stop() }
+    let dashboard = inTerminal ? Dashboard(target: options.target) : nil
+    defer { dashboard?.close() }
+    // This clock stops while the Mac sleeps, so closing the lid does not use up the time.
+    let start = SuspendingClock.now
+    return runSession(
+      target: options.target,
+      minutes: options.minutes,
+      tick: inTerminal ? Dashboard.tick : plainTick,
+      read: read,
+      pressure: machine.pressure,
+      isHeating: { heater.isHeating },
+      setEffort: heater.setEffort,
+      report: { status in
+        if let dashboard { dashboard.show(status) } else { show(describe(status) + "\n") }
+      },
+      clock: { (.now - start) / .seconds(1) },
+      wait: { seconds in
+        let end = SuspendingClock.now + .seconds(seconds)
+        while true {
+          switch waitForEvent(seconds: (end - .now) / .seconds(1), keys: inTerminal) {
+          case .timeout: return true
+          case .input(let keys)
+          where !keys.contains { $0 == UInt8(ascii: "q") || $0 == UInt8(ascii: "Q") }:
+            continue
+          case .signal(SIGTERM):
+            terminated = true
+            return false
+          default: return false
+          }
+        }
+      }
+    )
+  }
+  if terminated { throw Left(signal: SIGTERM) }
+  return stop
+}

@@ -1,11 +1,16 @@
 /// The case and chip temperatures in Celsius.
-struct Reading: Equatable {
+package struct Reading: Equatable {
   let `case`: Double
   let chip: Double
+
+  package init(`case`: Double, chip: Double) {
+    self.case = `case`
+    self.chip = chip
+  }
 }
 
 /// A temperature or thermal pressure reading failed.
-struct SensorError: Error, Equatable {
+package struct SensorError: Error, Equatable {
   let message: String
   init(_ message: String) { self.message = message }
 }
