@@ -37,3 +37,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: each session in a terminal starts with two questions, the target and the minutes, with the given options filled in. Bad answers are asked again; `q`, Ctrl-C and Ctrl-D leave before any heating. Checked in three real sessions on an M3 Pro: values kept, a bad answer corrected in a 40-column terminal, and `q`.
 - Learned: on the same Mac, no other load in two more rounds beat the current one (60.2 to 66.8 W). With the CPU loop, GPU floating-point arithmetic drew 46.4 to 47.0 W, GPU memory work 44.0 to 44.3 W and GPU random numbers 44.9 to 47.9 W. With the GPU matrix product, CPU random numbers drew 62.1 to 63.4 W and CPU memory copies 62.3 to 64.1 W.
 - Failed: the code review found two bugs, both fixed with a test. Python's `input()` sent the questions to stderr, so `2> file` hid them, and a byte that is not UTF-8 crashed the menu. Not tested: a Mac without fans.
+
+## 2026-12-27: Swift core (#7)
+
+- Done: added a Swift package with the control loop, the options and the dashboard layout, next to the Python app. In 1,500 random screens, Swift and Python drew the same 53,395 lines.
+- Learned: a throwaway Swift heater matched the Python loads only with a SIMD loop on the CPU. In three alternating rounds on a charging M3 Pro, Python drew 77.1, 65.0 and 61.5 W, Swift with SIMD 63.4, 64.4 and 60.3 W, and Swift with a simple loop 56.6, 60.1 and 57.2 W. Swift does not add heat; the reason to move is a small native program instead of a 283 MB environment.
+- Failed: the first comparison found 228 lines that were one space off, because Python centers text differently in odd widths. `Tests/` and `tests/` are the same directory on macOS, so the package names the path itself. The code review found that sessions of more than 2^31 hours showed a negative time left, which is fixed with a test.

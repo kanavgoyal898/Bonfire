@@ -8,3 +8,8 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Infinite defaults: without options, heat at full effort until `q` (#4)
 - [x] Stay awake: prevent idle sleep during a session (#5)
 - [x] Start menu: set the target and the minutes at the start of every session in a terminal, with any given options filled in (#6)
+- [x] Swift core: control loop, options and dashboard layout as a Swift package next to the Python app (#7)
+- [ ] Swift Mac access: temperature sensors, thermal pressure and sleep prevention
+- [ ] Swift heater: CPU threads and Metal GPU work on random numbers, within 5 W of the Python version
+- [ ] Swift command: menu, live dashboard and piped output
+- [ ] Switch to Swift: remove Python, update the docs and record the decision in `docs/decisions/`
