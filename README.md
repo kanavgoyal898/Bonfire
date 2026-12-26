@@ -15,12 +15,12 @@ uv sync
 ## Use
 
 ```sh
-uv run bonfire                            # heat towards 35 C for 30 minutes
-uv run bonfire --target 38 --minutes 60
-uv run bonfire --minutes inf              # heat until you press q
+uv run bonfire                            # full effort until you press q
+uv run bonfire --target 35 --minutes 30   # heat towards 35 C for 30 minutes
+uv run bonfire --minutes 60               # full effort for an hour
 ```
 
-The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
+The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example of `--target 35 --minutes 30` with made-up values:
 
 ```
                             Bonfire
@@ -47,22 +47,22 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
 - **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
 - **Chip** is the hottest part of the processor.
 - The graph shows the case temperature since the start, with its lowest and highest value below it.
-- **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
+- **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
 
-Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead.
+Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead; give it `--minutes`, or it runs until you stop it with Ctrl-C.
 
 Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
 
 ## Before you use it
 
-`--target` and `--minutes` have no limits. Bonfire stops by itself only when:
+`--target` and `--minutes` have no limits, and without them Bonfire heats at full effort until you stop it. It stops by itself only when:
 
 - the time is up,
 - macOS reports serious thermal pressure,
 - a temperature reading fails, or
 - one of its own heating processes ends unexpectedly.
 
-It does **not** stop when you unplug the charger or when the battery gets hot. It drains the battery quickly, and heat ages batteries faster. The Mac can still go to sleep during a session; `caffeinate -i uv run bonfire` prevents that.
+It does **not** stop when you unplug the charger or when the battery gets hot. It drains the battery quickly, a session without `--minutes` can run it flat, and heat ages batteries faster. The Mac can still go to sleep during a session; `caffeinate -i uv run bonfire` prevents that.
 
 ## Development
 

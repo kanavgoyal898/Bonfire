@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from bonfire.cli import parse_args
@@ -5,7 +7,7 @@ from bonfire.cli import parse_args
 
 def test_defaults():
     args = parse_args([])
-    assert (args.target, args.minutes) == (35.0, 30.0)
+    assert (args.target, args.minutes) == (math.inf, math.inf)
 
 
 @pytest.mark.parametrize("value", ["-40", "0", "36.5", "5000", "inf"])

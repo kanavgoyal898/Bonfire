@@ -48,6 +48,12 @@ def test_dashboard_shows_every_value():
     assert "33.5 C to 34.0 C" in text
 
 
+def test_without_limits_the_header_says_so():
+    status = Status(STATUS.reading, effort=1.0, seconds_left=float("inf"))
+    text = "\n".join(screen(80, 24, status, target=float("inf")))
+    assert "no target  ·  no time limit" in text
+
+
 @pytest.mark.parametrize("width", [1, 8, 20, 40, 80, 200])
 @pytest.mark.parametrize("height", [1, 3, 5, 9, 12, 24, 60])
 def test_dashboard_always_fits_the_terminal(width, height):

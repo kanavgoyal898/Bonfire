@@ -74,6 +74,8 @@ def graph(values: list[float], width: int, rows: int) -> list[str]:
 
 def _header(status, target, room):
     goal, left = f"target {target:g} C", f"{format_left(status.seconds_left)} left"
+    if target == math.inf:
+        goal = "no target"
     if math.isinf(status.seconds_left):
         left = "no time limit"
     together = f"{goal}  ·  {left}"
