@@ -1,6 +1,6 @@
 import pytest
 
-from bonfire.dashboard import BACKGROUND, describe, format_left, graph, paint, render
+from bonfire.dashboard import GRADIENT, GRAY, describe, format_left, graph, paint, render
 from bonfire.sensors import Reading
 from bonfire.session import Status
 
@@ -78,9 +78,9 @@ def test_the_dashboard_is_centered_from_top_to_bottom(height):
 
 def test_a_narrow_terminal_stacks_the_values():
     lines = [line.strip() for line in screen(24, 24)]
-    assert "case 34.0 C" in lines
-    assert "chip 71.3 C" in lines
-    assert "effort 50%" in lines
+    assert "● case 34.0 C" in lines
+    assert "● chip 71.3 C" in lines
+    assert "● effort 50%" in lines
 
 
 def test_a_short_terminal_drops_the_graph_first():
@@ -94,8 +94,33 @@ def test_the_way_out_is_always_visible():
         assert any("q to stop" in line for line in screen(30, height))
 
 
-def test_every_cell_keeps_the_dark_background():
-    for line in render(STATUS, 35.0, [34.0], 80, 24):
-        # Any reset, also the short form without a number, must be followed by the background.
-        for code in ("\x1b[0m", "\x1b[m"):
-            assert all(part.startswith(BACKGROUND) for part in paint(line).split(code)[1:])
+def luminance(red, green, blue):
+    channels = [value / 255 for value in (red, green, blue)]
+    linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def terminal_rgb(style):
+    """The RGB value of a "38;5;N" style from the 256-color cube or its grays."""
+    index = int(style.removeprefix("38;5;"))
+    if index >= 232:
+        return (8 + 10 * (index - 232),) * 3
+    levels = [0, 95, 135, 175, 215, 255]
+    index -= 16
+    return levels[index // 36], levels[index // 6 % 6], levels[index % 6]
+
+
+@pytest.mark.parametrize("style", [*GRADIENT, GRAY])
+@pytest.mark.parametrize("background", [(255, 255, 255), (30, 30, 30), (0, 0, 0)])
+def test_colors_stand_out_on_light_and_dark_terminals(style, background):
+    light, dark = sorted((luminance(*terminal_rgb(style)), luminance(*background)), reverse=True)
+    # WCAG AA for graphics.
+    assert (light + 0.05) / (dark + 0.05) >= 3
+
+
+def test_text_and_background_stay_the_terminals_own():
+    for line in render(STATUS, 35.0, [33.0, 34.0], 80, 24):
+        assert "48;" not in paint(line)
+        for style, text in line:
+            if any(character.isalnum() for character in text):
+                assert "38;" not in style

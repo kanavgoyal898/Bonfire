@@ -20,14 +20,14 @@ uv run bonfire --target 38 --minutes 60
 uv run bonfire --minutes inf              # heat until you press q
 ```
 
-The dashboard uses pastel colors on a dark background and stays centered in the window. This is an example with made-up values:
+The dashboard stays centered in the window. Its soft colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
 
 ```
                             Bonfire
                    target 35 C  ·  24:39 left
 
          30.6 C              72.4 C               82%
-          case                chip               effort
+         ● case              ● chip             ● effort
 
                                                ▂▂▂▃▄▄▄▅▆▆▆▇█▇█
                                     ▂▃▃▄▆▆▆▇██████████████████
@@ -49,7 +49,7 @@ The dashboard uses pastel colors on a dark background and stays centered in the 
 - The graph shows the case temperature since the start, with its lowest and highest value below it.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
 
-Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` for your terminal's own colors. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead.
+Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead.
 
 Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
 

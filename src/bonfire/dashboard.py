@@ -26,17 +26,19 @@ ENTER_SCREEN = "\x1b[?1049h\x1b[?25l"
 LEAVE_SCREEN = "\x1b[?25h\x1b[?1049l"
 TOP_LEFT = "\x1b[H"
 CLEAR_LINE = "\x1b[K"
-# Pastels vanish on a white terminal, so the dashboard brings its own dark background.
-# These are 256-color codes, which every Mac terminal can show.
-BACKGROUND = "\x1b[48;5;236m"
-PINK = "1;38;5;218"
-PEACH = "1;38;5;223"
-LAVENDER = "1;38;5;183"
-MINT = "1;38;5;158"
-SOFT = "38;5;250"
-FAINT = "38;5;242"
+# Soft 256-color codes with enough contrast on both light and dark terminals; paler pastels
+# vanish on white. Text keeps the terminal's own color, so it is readable everywhere.
+BLUE = "38;5;68"
+PERIWINKLE = "38;5;104"
+MAUVE = "38;5;139"
+ROSE = "38;5;168"
+CORAL = "38;5;167"
+GRAY = "38;5;244"
+PLAIN = "0"
+BOLD = "1"
 # The graph from bottom to top, cool to warm.
-GRADIENT = ["38;5;153", "38;5;147", "38;5;183", "38;5;218", "38;5;217", "38;5;223"]
+GRADIENT = [BLUE, PERIWINKLE, MAUVE, ROSE, CORAL]
+DOT = "●"
 RESET = "\x1b[0m"
 
 
@@ -74,27 +76,30 @@ def _header(status, target, room):
         left = "no time limit"
     together = f"{goal}  ·  {left}"
     details = [together] if len(together) <= room else [goal, left]
-    return [[(PINK, "Bonfire")], *([(SOFT, detail)] for detail in details)]
+    return [[(BOLD, "Bonfire")], *([(PLAIN, detail)] for detail in details)]
 
 
 def _values(status, room):
     values = [
-        ("case", f"{status.reading.case:.1f} C", PEACH),
-        ("chip", f"{status.reading.chip:.1f} C", LAVENDER),
-        ("effort", f"{status.effort:.0%}", MINT),
+        ("case", f"{status.reading.case:.1f} C", CORAL),
+        ("chip", f"{status.reading.chip:.1f} C", PERIWINKLE),
+        ("effort", f"{status.effort:.0%}", BLUE),
     ]
     if room < NARROWEST_COLUMNS:
-        return [[(SOFT, f"{name} "), (style, value)] for name, value, style in values]
+        return [
+            [(color, DOT), (PLAIN, f" {name} "), (BOLD, value)] for name, value, color in values
+        ]
     column = room // len(values)
-    return [
-        [(style, value.center(column)) for _, value, style in values],
-        [(SOFT, name.center(column)) for name, _, _ in values],
-    ]
+    names = []
+    for name, _, color in values:
+        before, after = f"{DOT} {name}".center(column).split(DOT)
+        names += [(PLAIN, before), (color, DOT), (PLAIN, after)]
+    return [[(BOLD, value.center(column)) for _, value, _ in values], names]
 
 
 def _bar(effort, room):
     full = round(effort * room)
-    return [[(MINT, "━" * full), (FAINT, "─" * (room - full))]]
+    return [[(BLUE, "━" * full), (GRAY, "─" * (room - full))]]
 
 
 def _history(history, room, rows):
@@ -102,7 +107,7 @@ def _history(history, room, rows):
     colors = [GRADIENT[row * len(GRADIENT) // rows] for row in reversed(range(rows))]
     caption = f"{min(history):.1f} C to {max(history):.1f} C"
     return [[(color, line)] for color, line in zip(colors, lines, strict=True)] + [
-        [(SOFT, caption)]
+        [(PLAIN, caption)]
     ]
 
 
@@ -112,13 +117,13 @@ def _center(line, width):
     for style, text in line:
         clipped.append((style, text[:room]))
         room -= len(clipped[-1][1])
-    return [(SOFT, " " * (room // 2)), *clipped]
+    return [(PLAIN, " " * (room // 2)), *clipped]
 
 
 def render(status: Status, target: float, history: list[float], width: int, height: int):
     """Lay the dashboard out as centered lines of (style, text) spans that fit the terminal."""
     room = max(1, min(WIDEST_CONTENT, width - 2 * MARGIN))
-    hint = [(SOFT, "q to stop")]
+    hint = [(PLAIN, "q to stop")]
     blocks = [_header(status, target, room), _values(status, room), _bar(status.effort, room)]
     used = sum(map(len, blocks)) + 1
     gaps = len(blocks) + 1
@@ -137,7 +142,7 @@ def render(status: Status, target: float, history: list[float], width: int, heig
 
 
 def paint(line) -> str:
-    return "".join(f"\x1b[{style}m{text}{RESET}{BACKGROUND}" for style, text in line)
+    return "".join(f"\x1b[{style}m{text}{RESET}" for style, text in line)
 
 
 class Dashboard:
@@ -181,8 +186,7 @@ class Dashboard:
             lines = ["".join(text for _, text in line) for line in lines]
         # Clearing comes before the text: after a full line it would erase the last character.
         text = "\r\n".join(CLEAR_LINE + line for line in lines)
-        background = BACKGROUND if self._color else ""
-        self._write(TOP_LEFT + background + text + RESET)
+        self._write(TOP_LEFT + text)
 
     def wait(self, seconds: float):
         """Sleep, but stop the session as soon as q is pressed."""
