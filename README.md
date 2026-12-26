@@ -62,7 +62,9 @@ Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case fr
 - a temperature reading fails, or
 - one of its own heating processes ends unexpectedly.
 
-It does **not** stop when you unplug the charger or when the battery gets hot. It drains the battery quickly, a session without `--minutes` can run it flat, and heat ages batteries faster. The Mac can still go to sleep during a session; `caffeinate -i uv run bonfire` prevents that.
+It does **not** stop when you unplug the charger or when the battery gets hot. It drains the battery quickly, a session without `--minutes` can run it flat, and heat ages batteries faster.
+
+Bonfire keeps the Mac from going to sleep on its own during a session, also on battery. The display can still turn off while the heating goes on. Closing the lid still puts the Mac to sleep.
 
 ## Development
 

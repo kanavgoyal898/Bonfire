@@ -23,7 +23,7 @@ uv sync
 
 ## Layout
 
-- `src/bonfire/`: the application. `cli.py` is the command, `dashboard.py` the live view, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes.
+- `src/bonfire/`: the application. `cli.py` is the command, `dashboard.py` the live view, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes, `awake.py` the sleep prevention.
 - `tests/`: the tests.
 - `docs/decisions/`: decision records.
 

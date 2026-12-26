@@ -7,6 +7,7 @@ import os
 import sys
 import time
 
+from bonfire.awake import keep_awake
 from bonfire.dashboard import Dashboard, describe
 from bonfire.load import Load
 from bonfire.sensors import MacSensors, SensorError
@@ -64,7 +65,7 @@ def main() -> int:
     view = Dashboard(args.target) if in_terminal else contextlib.nullcontext(PlainLines())
     try:
         sensors = MacSensors()
-        with Load(cpu_workers=os.cpu_count(), gpu=True) as load, view as output:
+        with keep_awake(), Load(cpu_workers=os.cpu_count(), gpu=True) as load, view as output:
             stop = run(
                 args.target,
                 args.minutes,

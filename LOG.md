@@ -25,3 +25,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: without options, the target and the time are now infinite, and the dashboard header says "no target" and "no time limit". A 12-second real session on an M3 Pro ran at 100% effort and `q` stopped it.
 - Learned: the terminal tests relied on the old 35 C default to keep their real workers idle. They now pass `--target 0`, so the tests still never heat the machine.
 - Failed: nothing. Not tested: a long session, a session on battery, and a Mac without fans.
+
+## 2026-12-27: Stay awake (#5)
+
+- Done: Bonfire runs macOS's `caffeinate -i` for the length of a session. In a real session on an M3 Pro on battery, `pmset -g assertions` listed it during the session and not after. A test confirms that it also ends when Bonfire is killed.
+- Learned: other loads do not beat the current one. In three alternating rounds on an M3 Pro, the Python loop with the GPU matrix product drew 62.6 to 66.0 W, NumPy vector arithmetic with the same GPU work 63.7 to 65.1 W, and vector arithmetic with a 16-bit GPU matrix product 53.8 to 54.9 W. The `PSTR` power sensor lags by about 3 seconds, so let a load settle for 6 seconds before reading it.
+- Failed: a first benchmark with 1.2 seconds of settling mixed each load with the one before it, so its numbers were dropped. The Ctrl-C terminal test fails when pytest runs as a shell background job (`&`), because the shell makes such jobs ignore Ctrl-C; run it in the foreground. Not tested: waiting for a Mac to reach its idle sleep time, and closing the lid.

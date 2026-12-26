@@ -14,6 +14,7 @@ import time
 import pytest
 
 SCRIPT = """
+import contextlib
 import sys
 import termios
 
@@ -27,8 +28,15 @@ class WarmSensors:
     def pressure(self):
         return 0
 
+@contextlib.contextmanager
+def fake_keep_awake():
+    print("awake", file=sys.stderr)
+    yield
+    print("may sleep", file=sys.stderr)
+
 if __name__ == "__main__":
     cli.MacSensors = WarmSensors
+    cli.keep_awake = fake_keep_awake
     cli.Load = lambda **_: Load(cpu_workers=1, gpu=False)
     before = sys.stdin.isatty() and termios.tcgetattr(0)
     try:
@@ -154,6 +162,7 @@ def test_piped_output_stays_plain(tmp_path):
     assert result.returncode == 0
     assert "\x1b" not in result.stdout
     assert result.stdout.startswith("case  40.0 C")
+    assert result.stderr == "awake\nmay sleep\n"
 
 
 @pytest.mark.parametrize(("no_color", "colored"), [(None, True), ("1", False)])
