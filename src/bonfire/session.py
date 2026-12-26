@@ -5,7 +5,6 @@ from enum import Enum
 
 from bonfire.sensors import Reading, SensorError
 
-TICK_SECONDS = 5
 # Effort falls from full to none over this many degrees below the target.
 EASE_OFF_C = 1.0
 # NSProcessInfo.thermalState: 0 nominal, 1 fair, 2 serious, 3 critical.
@@ -31,7 +30,7 @@ def effort_for(case: float, target: float) -> float:
     return min(1.0, max(0.0, (target - case) / EASE_OFF_C))
 
 
-def run(target, minutes, *, read, pressure, load, report, clock, sleep) -> Stop:
+def run(target, minutes, *, tick, read, pressure, load, report, clock, sleep) -> Stop:
     """Heat towards the target until the time is up or something forces a stop."""
     end = clock() + minutes * 60
     while (left := end - clock()) > 0:
@@ -47,5 +46,5 @@ def run(target, minutes, *, read, pressure, load, report, clock, sleep) -> Stop:
         effort = effort_for(reading.case, target)
         load.set_effort(effort)
         report(Status(reading, effort, left))
-        sleep(min(TICK_SECONDS, left))
+        sleep(min(tick, left))
     return Stop.TIME_UP

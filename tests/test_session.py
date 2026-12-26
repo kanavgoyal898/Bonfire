@@ -36,10 +36,11 @@ class Fakes:
     def sleep(self, seconds):
         self.now += seconds
 
-    def run(self, target=35.0, minutes=1.0):
+    def run(self, target=35.0, minutes=1.0, tick=5):
         return run(
             target,
             minutes,
+            tick=tick,
             read=self.read,
             pressure=self.pressure,
             load=self,
@@ -71,6 +72,12 @@ def test_stops_when_the_time_is_up():
     assert mac.run(minutes=1.0) is Stop.TIME_UP
     assert mac.now == pytest.approx(60.0)
     assert mac.reports[0].seconds_left == pytest.approx(60.0)
+
+
+def test_checks_once_per_tick():
+    mac = Fakes()
+    mac.run(minutes=1.0, tick=1)
+    assert len(mac.reports) == 60
 
 
 def test_never_sleeps_past_the_end():
