@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- `bonfire` warms the Mac with CPU and GPU work, with `--target` and `--minutes`, and prints a status line every 5 seconds. (#2)
+
 ### Changed
 
 ### Fixed

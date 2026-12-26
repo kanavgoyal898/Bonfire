@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "A small terminal dashboard that warms a cold MacBook"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["mlx==0.33.0; sys_platform == 'darwin'"]
+
+[project.scripts]
+bonfire = "bonfire.cli:main"
 
 [dependency-groups]
 dev = ["pytest==9.2.0", "ruff==0.17.8"]
@@ -12,6 +15,9 @@ dev = ["pytest==9.2.0", "ruff==0.17.8"]
 [build-system]
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

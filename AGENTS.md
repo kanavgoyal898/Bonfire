@@ -16,13 +16,14 @@ uv sync
 
 | Task | Command |
 | --- | --- |
+| Run | `uv run bonfire` |
 | Test | `uv run pytest` |
 | Format | `uv run ruff format` |
 | Full check (what CI runs) | `uv run ruff check && uv run ruff format --check && uv run pytest` |
 
 ## Layout
 
-- `src/bonfire/`: the application.
+- `src/bonfire/`: the application. `cli.py` is the command, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes.
 - `tests/`: the tests.
 - `docs/decisions/`: decision records.
 
@@ -31,8 +32,9 @@ uv sync
 - Python 3.12, managed with `uv`. Dependencies are pinned to exact versions, and `uv.lock` is committed.
 - `--target` and `--minutes` have no upper or lower limits. This is a product decision; do not add any.
 - Heating stops for safety in two cases only: macOS reports serious thermal pressure, or temperature readings fail.
-- Tests use fake sensors and fake load. They never heat the machine or read the real clock.
+- Tests use fake sensors and never heat the machine. Control loop tests use a fake clock; `tests/test_load.py` starts real workers at zero effort to prove that they exit.
 
 ## Gotchas
 
+- `sensors.py` calls private IOKit functions through `ctypes`. A macOS update can break them; the app then refuses to start instead of heating blind.
 - CI runs on Linux, so it cannot reach the real macOS sensors or the GPU. Check those by hand on a Mac and put the result in the PR.
