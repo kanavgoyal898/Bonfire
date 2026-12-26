@@ -12,8 +12,8 @@ from bonfire.load import Load
 from bonfire.sensors import MacSensors, SensorError
 from bonfire.session import Status, Stop, run
 
-DEFAULT_TARGET_C = 35.0
-DEFAULT_MINUTES = 30.0
+DEFAULT_TARGET_C = math.inf
+DEFAULT_MINUTES = math.inf
 
 
 def number(text: str) -> float:
@@ -36,14 +36,14 @@ def parse_args(argv=None) -> argparse.Namespace:
         type=number,
         default=DEFAULT_TARGET_C,
         metavar="C",
-        help="case temperature to reach, in Celsius (default: %(default)g)",
+        help="case temperature to reach, in Celsius (default: no target, full effort)",
     )
     parser.add_argument(
         "--minutes",
         type=number,
         default=DEFAULT_MINUTES,
         metavar="M",
-        help="how long to heat; 'inf' for no end (default: %(default)g)",
+        help="how long to heat (default: until you stop it)",
     )
     return parser.parse_args(argv)
 

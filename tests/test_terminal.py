@@ -39,6 +39,8 @@ if __name__ == "__main__":
     sys.exit(code)
 """
 DEADLINE = 15
+# Below the fake case temperature, so the real workers stay idle.
+NO_HEAT = ("--target", "0")
 ENTER_SCREEN, LEAVE_SCREEN = b"\x1b[?1049h", b"\x1b[?1049l"
 
 
@@ -53,7 +55,7 @@ class Terminal:
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
         self.output = b""
         self.process = subprocess.Popen(
-            [sys.executable, str(script), *arguments],
+            [sys.executable, str(script), *NO_HEAT, *arguments],
             stdin=self.slave,
             stdout=self.slave,
             stderr=self.slave,
@@ -142,7 +144,7 @@ def test_piped_output_stays_plain(tmp_path):
     script = tmp_path / "fake_bonfire.py"
     script.write_text(SCRIPT)
     result = subprocess.run(
-        [sys.executable, str(script), "--minutes", "0.01"],
+        [sys.executable, str(script), *NO_HEAT, "--minutes", "0.01"],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         check=False,

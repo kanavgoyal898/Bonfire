@@ -11,4 +11,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- **Breaking:** without options, `bonfire` now heats at full effort until you stop it, instead of towards 35 C for 30 minutes. Use `--target 35 --minutes 30` for the old behavior. (#4)
+
 ### Fixed

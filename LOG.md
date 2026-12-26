@@ -19,3 +19,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: added the dashboard with a case temperature graph and `q` to stop. After the user's review, redesigned it with a violet-to-red spectrum and a layout that stays centered at any size, on the terminal's own background. Pipes and logs keep the plain lines. The case temperature is now the median of the battery sensors.
 - Learned: an M3 Pro has six battery sensors, and two report whole degrees only. Their flips moved the average by up to a third of a degree, which the median ignores. The real dashboard drew correctly at 80x24, 120x40, 40x12 and 24x6, and `q` stopped it in 0.02 seconds.
 - Failed: a version with pale pastels needed its own dark background, which the user did not want. Pale 256-color codes do not reach 3:1 contrast on white, so the spectrum uses deeper shades and a test checks each one on white, black and dark gray. The code review found that Ctrl-S froze the redraw and with it the temperature checks while the heat stayed on, and that Ctrl-Y could suspend the dashboard; both keys are now off. The first terminal tests read the terminal settings after the program had exited, but macOS disconnects a pseudo-terminal at that point. The test program now compares its own settings before and after.
+
+## 2026-12-27: Infinite defaults (#4)
+
+- Done: without options, the target and the time are now infinite, and the dashboard header says "no target" and "no time limit". A 12-second real session on an M3 Pro ran at 100% effort and `q` stopped it.
+- Learned: the terminal tests relied on the old 35 C default to keep their real workers idle. They now pass `--target 0`, so the tests still never heat the machine.
+- Failed: nothing. Not tested: a long session, a session on battery, and a Mac without fans.
