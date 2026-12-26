@@ -12,4 +12,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Swift Mac access: temperature sensors, thermal pressure and sleep prevention (#8)
 - [x] Swift heater: CPU threads and Metal GPU work on random numbers, within 5 W of the Python version (#9)
 - [x] Swift command: menu, live dashboard and piped output (#10)
-- [ ] Switch to Swift: remove Python, update the docs and record the decision in `docs/decisions/`
+- [x] Switch to Swift: remove Python, update the docs and record the decision in `docs/decisions/` (#11)

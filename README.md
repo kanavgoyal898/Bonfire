@@ -4,20 +4,20 @@ A small terminal dashboard that warms a cold MacBook by running heavy computatio
 
 ## Install
 
-You need a Mac with Apple silicon and [uv](https://docs.astral.sh/uv/).
+You need a Mac with Apple silicon, macOS 15 or later, and [Xcode](https://developer.apple.com/xcode/) 16 or later.
 
 ```sh
 git clone https://github.com/kanavgoyal898/Bonfire.git
 cd Bonfire
-uv sync
+swift build -c release
 ```
 
 ## Use
 
 ```sh
-uv run bonfire                            # full effort until you press q
-uv run bonfire --target 35 --minutes 30   # heat towards 35 C for 30 minutes
-uv run bonfire --minutes 60               # full effort for an hour
+swift run -c release bonfire                            # full effort until you press q
+swift run -c release bonfire --target 35 --minutes 30   # heat towards 35 C for 30 minutes
+swift run -c release bonfire --minutes 60               # full effort for an hour
 ```
 
 In a terminal, each session starts with a short menu that shows the target and the time. Press Enter to keep a value, or type a new one. `inf` means no limit, and `q` quits. The heating starts after the second answer.
@@ -70,7 +70,9 @@ Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case fr
 - the time is up,
 - macOS reports serious thermal pressure,
 - a temperature reading fails, or
-- one of its own heating processes ends unexpectedly.
+- the GPU work fails.
+
+The heat also pauses when Bonfire cannot check the temperatures for 15 seconds, for example because nothing reads its output.
 
 It does **not** stop when you unplug the charger or when the battery gets hot. It drains the battery quickly, a session without `--minutes` can run it flat, and heat ages batteries faster.
 
@@ -79,7 +81,7 @@ Bonfire keeps the Mac from going to sleep on its own during a session, also on b
 ## Development
 
 ```sh
-uv run ruff check && uv run ruff format --check && uv run pytest
+swift format lint --strict -r Sources tests Package.swift && swift test && swift build -c release
 ```
 
 This is the full check that CI runs on each pull request.

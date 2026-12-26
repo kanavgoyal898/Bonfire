@@ -61,3 +61,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: added the Swift command with the menu, the live dashboard and the piped output. In a real 10-minute session at full effort on a charging M3 Pro, the case went from 34.5 C to 36.3 C, the chip stayed at 74 C or below in readings every 30 seconds, the memory stayed at 16 MB, and `q` stopped it in 0.1 seconds. The release build is about 200 KB.
 - Learned: a signal handler that writes to a pipe lets one wait watch the keys, Ctrl-C and SIGTERM together.
 - Failed: the first terminal tests never received Ctrl-C or SIGTERM. Test threads block signals and the programs that they start inherit that, and a program receives Ctrl-C only from its own terminal. The code review found that output that nobody reads, such as `bonfire | less`, froze the safety checks while the heat stayed on. The heat now ends by itself after 15 seconds without a check, and a second Ctrl-C always ends the program. It also found that Ctrl-\ left the terminal broken; the key is now off. Not tested: a session on battery with the Swift version, and a Mac without fans.
+
+## 2026-12-27: Switch to Swift (#11)
+
+- Done: removed the Python version, its tools and its CI job, rewrote the README and `AGENTS.md`, and recorded the decision in `docs/decisions/0002-swift.md`. The CI job is still called `check`, because the branch protection requires that name.
+- Learned: the Swift version draws about 3 W less than Python in short runs on an M3 Pro, but its 10-minute session still warmed the case by 1.8 C. Python warmed it by 1.2 C in its 10-minute run on the day before; the starting conditions differed, so the two do not compare.
+- Failed: nothing. Not tested: the Swift version on battery, a Mac without fans, and building without the full Xcode.

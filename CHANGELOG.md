@@ -14,5 +14,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Changed
 
 - **Breaking:** without options, `bonfire` now heats at full effort until you stop it, instead of towards 35 C for 30 minutes. Use `--target 35 --minutes 30` for the old behavior. (#4)
+- **Breaking:** Bonfire is now a Swift program. It needs Xcode instead of `uv`, starts with `swift run -c release bonfire`, and heats with random numbers. Options must be written in full, such as `--target`. (#11)
 
 ### Fixed
+
+- The heat ends by itself when Bonfire is stuck, for example in `bonfire | less`, and a second Ctrl-C always ends the program. (#10)
+- Ctrl-\ no longer leaves the terminal broken. (#10)

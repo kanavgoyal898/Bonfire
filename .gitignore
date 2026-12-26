@@ -20,12 +20,7 @@ HANDOFF.md
 logs/
 
 # Dependencies, builds and caches. Delete the lines for tools you don't use.
-.venv/
-__pycache__/
-*.pyc
 dist/
 build/
 .build/
 coverage/
-.pytest_cache/
-.ruff_cache/
