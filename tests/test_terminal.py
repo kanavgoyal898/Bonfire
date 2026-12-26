@@ -145,3 +145,13 @@ def test_piped_output_stays_plain(tmp_path):
     assert result.returncode == 0
     assert "\x1b" not in result.stdout
     assert result.stdout.startswith("case  40.0 C")
+
+
+@pytest.mark.parametrize(("no_color", "colored"), [(None, True), ("1", False)])
+def test_no_color_turns_the_color_off(terminal, monkeypatch, no_color, colored):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    if no_color:
+        monkeypatch.setenv("NO_COLOR", no_color)
+    screen = terminal("--minutes", "0.02")
+    assert screen.wait_for_exit() == 0
+    assert (b"\x1b[38;5;166m" in screen.output) is colored
