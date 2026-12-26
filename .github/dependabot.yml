@@ -1,0 +1,11 @@
+# Weekly update PRs. Each PR upgrades one dependency, so it can be reviewed on its own.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
