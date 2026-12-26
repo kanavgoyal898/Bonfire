@@ -49,3 +49,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: added the temperature sensors, thermal pressure and sleep prevention in Swift. On an M3 Pro, Swift read 34.6 C for the case and 46.5 C for the chip; Python read 34.4 C and 46.8 C a few seconds later.
 - Learned: macOS has an official call for sleep prevention, `ProcessInfo.beginActivity`, so the Swift version needs no `caffeinate` process. One reading of all sensors takes about 42 ms, and 1,000 readings did not grow the memory.
 - Failed: nothing. Not tested: waiting for the Mac to reach its idle sleep time.
+
+## 2026-12-27: Swift heater (#9)
+
+- Done: added the heater in Swift. Every CPU step makes 32 new random numbers and calculates with them, and the GPU fills a 2048 x 2048 matrix with new random numbers before each product. On a charging M3 Pro, in six alternating runs of 8 seconds, Swift drew 63.9, 60.8 and 63.4 W and Python 68.9, 63.8 and 65.7 W: about 3 W less on average, within the 5 W limit of the plan.
+- Learned: new random numbers for each GPU product cost nothing measurable (59.1 W against 59.6 W with one random matrix for the whole run). A difference under about 5 W needs several rounds.
+- Failed: a CPU loop with 8 random numbers per step drew about 60 W where Python drew 65 W, and the guess that this came from the order of the runs was wrong. `SIMD32` and `SIMD64` ran about 160 times slower, because Swift does not turn them into vector instructions; eight lanes of `SIMD4` do. The code review found that a stalled GPU would block quitting, which now waits 2 seconds at most, and that a test on unseeded random numbers would fail about once in 225 runs. Not tested: a long run, and a Mac without fans.
