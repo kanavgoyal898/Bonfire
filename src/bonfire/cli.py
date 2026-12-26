@@ -52,7 +52,13 @@ def parse_args(argv=None) -> argparse.Namespace:
 def ask(question: str, value: float) -> float:
     """Ask for a number until the answer is one. An empty answer keeps the value."""
     while True:
-        answer = input(f"{question} [{value:g}]: ").strip()
+        # Not as input()'s own prompt, which Python can send to stderr.
+        print(f"{question} [{value:g}]: ", end="", flush=True)
+        try:
+            answer = input().strip()
+        except UnicodeDecodeError:
+            print("That is not a number. Type a number, inf or q.")
+            continue
         if not answer:
             return value
         if answer.lower() == "q":

@@ -60,7 +60,7 @@ def own_terminal():
 
 
 class Terminal:
-    def __init__(self, script, *arguments):
+    def __init__(self, script, *arguments, stderr=None):
         self.master, self.slave = pty.openpty()
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
         self.output = b""
@@ -68,7 +68,7 @@ class Terminal:
             [sys.executable, str(script), *NO_HEAT, *arguments],
             stdin=self.slave,
             stdout=self.slave,
-            stderr=self.slave,
+            stderr=stderr or self.slave,
             preexec_fn=own_terminal,  # noqa: PLW1509 - the tests start no threads
         )
 
@@ -110,8 +110,8 @@ def terminal(tmp_path):
     script.write_text(SCRIPT)
     opened = []
 
-    def start(*arguments, answers=KEEP_VALUES):
-        opened.append(Terminal(script, *arguments))
+    def start(*arguments, answers=KEEP_VALUES, stderr=None):
+        opened.append(Terminal(script, *arguments, stderr=stderr))
         os.write(opened[-1].master, answers)
         return opened[-1]
 
@@ -230,3 +230,18 @@ def test_leaving_the_menu_never_starts_a_session(terminal, answers):
     assert b"Stopped." in screen.output
     assert ENTER_SCREEN not in screen.output
     assert b"awake" not in screen.output
+
+
+def test_the_menu_is_visible_when_errors_go_elsewhere(terminal):
+    screen = terminal("--minutes", "0.02", stderr=subprocess.DEVNULL)
+    assert screen.wait_for_exit() == 0
+    assert b"Target in C [0]: " in screen.output
+    assert b"Minutes [0.02]: " in screen.output
+
+
+def test_the_menu_asks_again_after_bytes_that_are_not_text(terminal, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-8:strict")
+    screen = terminal(answers=b"\xe9\n-5\n0.02\n")
+    assert screen.wait_for_exit() == 0
+    assert b"not a number" in screen.output
+    assert b"target -5 C" in screen.output

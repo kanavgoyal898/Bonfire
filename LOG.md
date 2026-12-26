@@ -36,4 +36,4 @@ One entry for each PR a session opens, newest at the end.
 
 - Done: each session in a terminal starts with two questions, the target and the minutes, with the given options filled in. Bad answers are asked again; `q`, Ctrl-C and Ctrl-D leave before any heating. Checked in three real sessions on an M3 Pro: values kept, a bad answer corrected in a 40-column terminal, and `q`.
 - Learned: on the same Mac, no other load in two more rounds beat the current one (60.2 to 66.8 W). With the CPU loop, GPU floating-point arithmetic drew 46.4 to 47.0 W, GPU memory work 44.0 to 44.3 W and GPU random numbers 44.9 to 47.9 W. With the GPU matrix product, CPU random numbers drew 62.1 to 63.4 W and CPU memory copies 62.3 to 64.1 W.
-- Failed: nothing. Not tested: a Mac without fans.
+- Failed: the code review found two bugs, both fixed with a test. Python's `input()` sent the questions to stderr, so `2> file` hid them, and a byte that is not UTF-8 crashed the menu. Not tested: a Mac without fans.
