@@ -49,6 +49,8 @@ if __name__ == "__main__":
 DEADLINE = 15
 # Below the fake case temperature, so the real workers stay idle.
 NO_HEAT = ("--target", "0")
+# Enter twice, to keep both values in the start menu.
+KEEP_VALUES = b"\n\n"
 ENTER_SCREEN, LEAVE_SCREEN = b"\x1b[?1049h", b"\x1b[?1049l"
 
 
@@ -108,8 +110,9 @@ def terminal(tmp_path):
     script.write_text(SCRIPT)
     opened = []
 
-    def start(*arguments):
+    def start(*arguments, answers=KEEP_VALUES):
         opened.append(Terminal(script, *arguments))
+        os.write(opened[-1].master, answers)
         return opened[-1]
 
     yield start
@@ -193,3 +196,37 @@ def test_no_key_can_suspend_the_dashboard(terminal):
     assert settings[6][termios.VSUSP] == disabled
     # macOS suspends on Ctrl-Y too, as one of the "extended" keys.
     assert not settings[3] & termios.IEXTEN
+
+
+def test_the_menu_shows_the_given_options(terminal):
+    screen = terminal("--minutes", "0.02")
+    assert screen.wait_for_exit() == 0
+    assert b"Target in C [0]: " in screen.output
+    assert b"Minutes [0.02]: " in screen.output
+
+
+def test_answers_in_the_menu_replace_the_options(terminal):
+    screen = terminal("--minutes", "inf", answers=b"-5\n0.02\n")
+    assert screen.wait_for_exit() == 0
+    assert b"target -5 C" in screen.output
+    assert b"Time is up." in screen.output
+
+
+@pytest.mark.parametrize("answer", [b"hot", b"nan", b"35 C"])
+def test_the_menu_asks_again_after_a_bad_answer(terminal, answer):
+    screen = terminal(answers=answer + b"\n-5\n0.02\n")
+    assert screen.wait_for_exit() == 0
+    assert b"'" + answer + b"' is not a number" in screen.output
+    assert screen.output.count(b"Target in C [0]: ") == 2
+    assert b"target -5 C" in screen.output
+
+
+@pytest.mark.parametrize("answers", [b"q\n", b"\nQ\n", b"\x03", b"\x04"])
+def test_leaving_the_menu_never_starts_a_session(terminal, answers):
+    screen = terminal(answers=b"")
+    screen.wait_for(b"Target in C [0]: ")
+    os.write(screen.master, answers)
+    assert screen.wait_for_exit() == 0
+    assert b"Stopped." in screen.output
+    assert ENTER_SCREEN not in screen.output
+    assert b"awake" not in screen.output

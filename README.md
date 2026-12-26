@@ -20,6 +20,16 @@ uv run bonfire --target 35 --minutes 30   # heat towards 35 C for 30 minutes
 uv run bonfire --minutes 60               # full effort for an hour
 ```
 
+In a terminal, each session starts with a short menu that shows the target and the time. Press Enter to keep a value, or type a new one. `inf` means no limit, and `q` quits. The heating starts after the second answer.
+
+```
+Bonfire: Enter keeps the value in brackets, inf means no limit, q quits.
+Target in C [inf]: 35
+Minutes [inf]: 30
+```
+
+Options that you give on the command line are already filled in. There is no menu when the input or the output is a file or a pipe.
+
 The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example of `--target 35 --minutes 30` with made-up values:
 
 ```

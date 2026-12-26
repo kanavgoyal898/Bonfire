@@ -31,3 +31,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: Bonfire runs macOS's `caffeinate -i` for the length of a session. In a real session on an M3 Pro on battery, `pmset -g assertions` listed it during the session and not after. A test confirms that it also ends when Bonfire is killed.
 - Learned: other loads do not beat the current one. In three alternating rounds on an M3 Pro, the Python loop with the GPU matrix product drew 62.6 to 66.0 W, NumPy vector arithmetic with the same GPU work 63.7 to 65.1 W, and vector arithmetic with a 16-bit GPU matrix product 53.8 to 54.9 W. The `PSTR` power sensor lags by about 3 seconds, so let a load settle for 6 seconds before reading it.
 - Failed: a first benchmark with 1.2 seconds of settling mixed each load with the one before it, so its numbers were dropped. The Ctrl-C terminal test fails when pytest runs as a shell background job (`&`), because the shell makes such jobs ignore Ctrl-C; run it in the foreground. Not tested: waiting for a Mac to reach its idle sleep time, and closing the lid.
+
+## 2026-12-27: Start menu (#6)
+
+- Done: each session in a terminal starts with two questions, the target and the minutes, with the given options filled in. Bad answers are asked again; `q`, Ctrl-C and Ctrl-D leave before any heating. Checked in three real sessions on an M3 Pro: values kept, a bad answer corrected in a 40-column terminal, and `q`.
+- Learned: on the same Mac, no other load in two more rounds beat the current one (60.2 to 66.8 W). With the CPU loop, GPU floating-point arithmetic drew 46.4 to 47.0 W, GPU memory work 44.0 to 44.3 W and GPU random numbers 44.9 to 47.9 W. With the GPU matrix product, CPU random numbers drew 62.1 to 63.4 W and CPU memory copies 62.3 to 64.1 W.
+- Failed: nothing. Not tested: a Mac without fans.

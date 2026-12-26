@@ -49,6 +49,27 @@ def parse_args(argv=None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def ask(question: str, value: float) -> float:
+    """Ask for a number until the answer is one. An empty answer keeps the value."""
+    while True:
+        answer = input(f"{question} [{value:g}]: ").strip()
+        if not answer:
+            return value
+        if answer.lower() == "q":
+            raise KeyboardInterrupt
+        try:
+            return number(answer)
+        except argparse.ArgumentTypeError as error:
+            print(f"{error}. Type a number, inf or q.")
+
+
+def menu(args: argparse.Namespace):
+    """Let the user change the options before the heating starts."""
+    print("Bonfire: Enter keeps the value in brackets, inf means no limit, q quits.")
+    args.target = ask("Target in C", args.target)
+    args.minutes = ask("Minutes", args.minutes)
+
+
 class PlainLines:
     """Output for pipes and logs, where a dashboard makes no sense."""
 
@@ -62,9 +83,11 @@ class PlainLines:
 def main() -> int:
     args = parse_args()
     in_terminal = sys.stdin.isatty() and sys.stdout.isatty()
-    view = Dashboard(args.target) if in_terminal else contextlib.nullcontext(PlainLines())
     try:
         sensors = MacSensors()
+        if in_terminal:
+            menu(args)
+        view = Dashboard(args.target) if in_terminal else contextlib.nullcontext(PlainLines())
         with keep_awake(), Load(cpu_workers=os.cpu_count(), gpu=True) as load, view as output:
             stop = run(
                 args.target,
@@ -80,7 +103,7 @@ def main() -> int:
     except SensorError as error:
         print(f"bonfire: cannot start: {error}.", file=sys.stderr)
         return 1
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
         print("\nStopped.")
         return 0
     if stop is Stop.TIME_UP:
