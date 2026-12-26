@@ -20,7 +20,7 @@ uv run bonfire --target 38 --minutes 60
 uv run bonfire --minutes inf              # heat until you press q
 ```
 
-The dashboard stays centered in the window. Its soft colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
+The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
 
 ```
                             Bonfire

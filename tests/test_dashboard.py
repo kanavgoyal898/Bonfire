@@ -1,6 +1,6 @@
 import pytest
 
-from bonfire.dashboard import GRADIENT, GRAY, describe, format_left, graph, paint, render
+from bonfire.dashboard import GRAY, SPECTRUM, describe, format_left, graph, paint, render
 from bonfire.sensors import Reading
 from bonfire.session import Status
 
@@ -110,12 +110,20 @@ def terminal_rgb(style):
     return levels[index // 36], levels[index // 6 % 6], levels[index % 6]
 
 
-@pytest.mark.parametrize("style", [*GRADIENT, GRAY])
+@pytest.mark.parametrize("style", [*SPECTRUM, GRAY])
 @pytest.mark.parametrize("background", [(255, 255, 255), (30, 30, 30), (0, 0, 0)])
 def test_colors_stand_out_on_light_and_dark_terminals(style, background):
     light, dark = sorted((luminance(*terminal_rgb(style)), luminance(*background)), reverse=True)
     # WCAG AA for graphics.
     assert (light + 0.05) / (dark + 0.05) >= 3
+
+
+@pytest.mark.parametrize("height", range(16, 30))
+def test_the_graph_always_runs_from_violet_to_red(height):
+    lines = render(STATUS, 35.0, [33.0, 34.0], 80, height)
+    colors = [line[1][0] for line in lines if len(line) == 2 and "█" in line[1][1]]
+    assert colors[0] == SPECTRUM[-1]
+    assert colors[-1] == SPECTRUM[0]
 
 
 def test_text_and_background_stay_the_terminals_own():

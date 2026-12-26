@@ -26,18 +26,20 @@ ENTER_SCREEN = "\x1b[?1049h\x1b[?25l"
 LEAVE_SCREEN = "\x1b[?25h\x1b[?1049l"
 TOP_LEFT = "\x1b[H"
 CLEAR_LINE = "\x1b[K"
-# Soft 256-color codes with enough contrast on both light and dark terminals; paler pastels
-# vanish on white. Text keeps the terminal's own color, so it is readable everywhere.
+# 256-color codes with enough contrast on both light and dark terminals; paler shades vanish
+# on white. Text keeps the terminal's own color, so it is readable everywhere.
+VIOLET = "38;5;98"
 BLUE = "38;5;68"
-PERIWINKLE = "38;5;104"
-MAUVE = "38;5;139"
-ROSE = "38;5;168"
-CORAL = "38;5;167"
+TEAL = "38;5;30"
+GREEN = "38;5;64"
+YELLOW = "38;5;136"
+ORANGE = "38;5;166"
+RED = "38;5;167"
 GRAY = "38;5;244"
 PLAIN = "0"
 BOLD = "1"
-# The graph from bottom to top, cool to warm.
-GRADIENT = [BLUE, PERIWINKLE, MAUVE, ROSE, CORAL]
+# The visible spectrum of white light, the graph's colors from bottom to top.
+SPECTRUM = [VIOLET, BLUE, TEAL, GREEN, YELLOW, ORANGE, RED]
 DOT = "●"
 RESET = "\x1b[0m"
 
@@ -81,9 +83,9 @@ def _header(status, target, room):
 
 def _values(status, room):
     values = [
-        ("case", f"{status.reading.case:.1f} C", CORAL),
-        ("chip", f"{status.reading.chip:.1f} C", PERIWINKLE),
-        ("effort", f"{status.effort:.0%}", BLUE),
+        ("case", f"{status.reading.case:.1f} C", RED),
+        ("chip", f"{status.reading.chip:.1f} C", VIOLET),
+        ("effort", f"{status.effort:.0%}", GREEN),
     ]
     if room < NARROWEST_COLUMNS:
         return [
@@ -99,12 +101,12 @@ def _values(status, room):
 
 def _bar(effort, room):
     full = round(effort * room)
-    return [[(BLUE, "━" * full), (GRAY, "─" * (room - full))]]
+    return [[(GREEN, "━" * full), (GRAY, "─" * (room - full))]]
 
 
 def _history(history, room, rows):
     lines = graph(history, room, rows)
-    colors = [GRADIENT[row * len(GRADIENT) // rows] for row in reversed(range(rows))]
+    colors = [SPECTRUM[row * (len(SPECTRUM) - 1) // (rows - 1)] for row in reversed(range(rows))]
     caption = f"{min(history):.1f} C to {max(history):.1f} C"
     return [[(color, line)] for color, line in zip(colors, lines, strict=True)] + [
         [(PLAIN, caption)]
