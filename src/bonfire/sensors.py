@@ -32,8 +32,9 @@ CF_NUMBER_INT32 = 3
 CASE_SENSOR = "gas gauge battery"
 CHIP_SENSOR = "PMU tdie"
 
-# A sensor that is asleep or missing reports zero or nonsense.
-LOWEST_REAL_C = 0
+# A sensor that is asleep or missing reports exactly zero or nonsense.
+NO_READING = 0.0
+LOWEST_REAL_C = -40
 HIGHEST_REAL_C = 150
 
 
@@ -49,7 +50,11 @@ class Reading:
 
 def summarize(samples: list[tuple[str, float]]) -> Reading:
     """Reduce raw (sensor name, Celsius) samples to one case and one chip temperature."""
-    real = [(name, value) for name, value in samples if LOWEST_REAL_C < value < HIGHEST_REAL_C]
+    real = [
+        (name, value)
+        for name, value in samples
+        if LOWEST_REAL_C < value < HIGHEST_REAL_C and value != NO_READING
+    ]
     case = [value for name, value in real if name == CASE_SENSOR]
     chip = [value for name, value in real if name.startswith(CHIP_SENSOR)]
     if not case:
