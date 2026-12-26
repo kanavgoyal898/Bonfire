@@ -23,9 +23,9 @@ uv run bonfire --minutes inf              # heat until you press Ctrl-C
 ```
 
 ```
-case  33.5 C   chip  53.9 C   effort 100%   left 5:00
-case  34.1 C   chip  72.6 C   effort 100%   left 2:28
-case  34.3 C   chip  73.8 C   effort 100%   left 1:22
+case  34.3 C   chip  54.0 C   effort 100%   left 10:00
+case  35.3 C   chip  71.4 C   effort 100%   left 4:56
+case  35.4 C   chip  71.2 C   effort 100%   left 0:01
 Time is up.
 ```
 
@@ -34,6 +34,8 @@ Time is up.
 - **effort** is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
 
 Press Ctrl-C to stop.
+
+Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
 
 ## Before you use it
 
