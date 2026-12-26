@@ -7,4 +7,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Live dashboard: case and chip temperature, history graph, effort, time left, and `q` or Ctrl-C to stop (#3)
 - [x] Infinite defaults: without options, heat at full effort until `q` (#4)
 - [x] Stay awake: prevent idle sleep during a session (#5)
-- [ ] Start menu: set the target and the minutes at the start of every session in a terminal, with any given options filled in
+- [x] Start menu: set the target and the minutes at the start of every session in a terminal, with any given options filled in (#6)
