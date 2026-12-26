@@ -92,7 +92,7 @@ def test_very_long_sessions_are_allowed():
     assert mac.now > 120 * 60
 
 
-def test_stops_on_serious_thermal_pressure_but_not_on_moderate():
+def test_stops_on_serious_thermal_pressure_but_not_on_fair():
     mac = Fakes(pressures=[0, 1, 1, SERIOUS])
     assert mac.run() is Stop.THERMAL_PRESSURE
     assert len(mac.efforts) == 3

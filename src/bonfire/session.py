@@ -8,7 +8,7 @@ from bonfire.sensors import Reading, SensorError
 TICK_SECONDS = 5
 # Effort falls from full to none over this many degrees below the target.
 EASE_OFF_C = 1.0
-# macOS calls this level "heavy"; ProcessInfo.thermalState calls it "serious".
+# NSProcessInfo.thermalState: 0 nominal, 1 fair, 2 serious, 3 critical.
 SERIOUS_PRESSURE = 2
 
 

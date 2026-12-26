@@ -10,13 +10,14 @@ from ctypes import (
     c_int64,
     c_long,
     c_uint32,
-    c_uint64,
     c_void_p,
 )
 from dataclasses import dataclass
 
 IOKIT = "/System/Library/Frameworks/IOKit.framework/IOKit"
 CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+FOUNDATION = "/System/Library/Frameworks/Foundation.framework/Foundation"
+OBJC = "/usr/lib/libobjc.A.dylib"
 
 # Private IOHID constants for temperature sensors, the ones menu bar monitors use.
 APPLE_VENDOR_PAGE = 0xFF00
@@ -73,16 +74,17 @@ class MacSensors:
         try:
             iokit = ctypes.CDLL(IOKIT)
             cf = ctypes.CDLL(CORE_FOUNDATION)
+            ctypes.CDLL(FOUNDATION)  # Loads NSProcessInfo.
+            self._objc = ctypes.CDLL(OBJC)
         except OSError:
             raise SensorError("Bonfire runs on macOS only") from None
-        self._system = ctypes.CDLL(None)
         self._release = _bind(cf, "CFRelease", None, c_void_p)
         self._copy_event = _bind(
             iokit, "IOHIDServiceClientCopyEvent", c_void_p, c_void_p, c_int64, c_int32, c_int64
         )
         self._event_value = _bind(iokit, "IOHIDEventGetFloatValue", c_double, c_void_p, c_int32)
         self._services = self._find_services(iokit, cf)
-        self._pressure_token = self._register_pressure()
+        self._thermal_state = self._find_thermal_state()
 
     def _find_services(self, iokit, cf):
         """List (name, service) pairs. They stay valid, and are kept, until the program exits."""
@@ -139,14 +141,20 @@ class MacSensors:
             self._release(name)
         return named
 
-    def _register_pressure(self):
-        register = _bind(self._system, "notify_register_check", c_uint32, c_char_p, c_void_p)
-        self._get_state = _bind(self._system, "notify_get_state", c_uint32, c_int, c_void_p)
-        name = c_char_p.in_dll(self._system, "kOSThermalNotificationPressureLevelName")
-        token = c_int()
-        if register(name, byref(token)) != 0:
+    def _find_thermal_state(self):
+        """Return a function that asks NSProcessInfo for its thermalState."""
+        # The "thermal pressure level" notification looks simpler, but its levels do not line up
+        # with thermalState: it said "heavy" while thermalState was only "fair".
+        get_class = _bind(self._objc, "objc_getClass", c_void_p, c_char_p)
+        selector = _bind(self._objc, "sel_registerName", c_void_p, c_char_p)
+        send = ctypes.cast(self._objc.objc_msgSend, c_void_p).value
+        send_for_object = ctypes.CFUNCTYPE(c_void_p, c_void_p, c_void_p)(send)
+        send_for_integer = ctypes.CFUNCTYPE(c_long, c_void_p, c_void_p)(send)
+        info = send_for_object(get_class(b"NSProcessInfo"), selector(b"processInfo"))
+        if not info:
             raise SensorError("macOS does not report thermal pressure")
-        return token
+        thermal_state = selector(b"thermalState")
+        return lambda: send_for_integer(info, thermal_state)
 
     def read(self) -> Reading:
         samples = []
@@ -158,8 +166,5 @@ class MacSensors:
         return summarize(samples)
 
     def pressure(self) -> int:
-        """Thermal pressure: 0 nominal, 1 moderate, 2 heavy, 3 trapping, 4 sleeping."""
-        level = c_uint64()
-        if self._get_state(self._pressure_token, byref(level)) != 0:
-            raise SensorError("macOS stopped reporting thermal pressure")
-        return level.value
+        """Thermal pressure as macOS reports it: 0 nominal, 1 fair, 2 serious, 3 critical."""
+        return self._thermal_state()
