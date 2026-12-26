@@ -163,8 +163,11 @@ class Dashboard:
         self._settings = termios.tcgetattr(self._keyboard)
         self._terminate = signal.signal(signal.SIGTERM, lambda number, _: sys.exit(128 + number))
         tty.setcbreak(self._keyboard)
-        # Ctrl-Z would leave the shell on the dashboard's screen.
         settings = termios.tcgetattr(self._keyboard)
+        # Ctrl-S would block the next redraw, and with it every check on the heat.
+        settings[0] &= ~termios.IXON
+        # Ctrl-Z, and Ctrl-Y on macOS, would leave the shell on the dashboard's screen.
+        settings[3] &= ~termios.IEXTEN
         settings[6][termios.VSUSP] = os.fpathconf(self._keyboard, "PC_VDISABLE").to_bytes()
         termios.tcsetattr(self._keyboard, termios.TCSADRAIN, settings)
         self._write(ENTER_SCREEN)

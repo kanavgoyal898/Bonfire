@@ -70,6 +70,12 @@ class Terminal:
             assert time.monotonic() < deadline, self.output
             self.read()
 
+    def wait_for_frames(self, count):
+        deadline = time.monotonic() + DEADLINE
+        while self.output.count(b"q to stop") < count:
+            assert time.monotonic() < deadline, "the screen stopped updating"
+            self.read()
+
     def wait_for_exit(self):
         deadline = time.monotonic() + DEADLINE
         while self.process.poll() is None:
@@ -80,9 +86,10 @@ class Terminal:
 
     def close(self):
         self.process.kill()
-        self.process.wait()
+        # First let go of the terminal: a killed program waits for its last output to be read.
         os.close(self.master)
         os.close(self.slave)
+        self.process.wait()
 
 
 @pytest.fixture
@@ -155,3 +162,23 @@ def test_no_color_turns_the_color_off(terminal, monkeypatch, no_color, colored):
     screen = terminal("--minutes", "0.02")
     assert screen.wait_for_exit() == 0
     assert (b"38;5;" in screen.output) is colored
+
+
+def test_ctrl_s_does_not_freeze_the_session(terminal):
+    screen = terminal()
+    screen.wait_for(b"q to stop")
+    os.write(screen.master, b"\x13")
+    frames = screen.output.count(b"q to stop")
+    screen.wait_for_frames(frames + 2)
+    os.write(screen.master, b"q")
+    assert screen.wait_for_exit() == 0
+
+
+def test_no_key_can_suspend_the_dashboard(terminal):
+    screen = terminal()
+    screen.wait_for(b"q to stop")
+    settings = termios.tcgetattr(screen.slave)
+    disabled = os.fpathconf(screen.slave, "PC_VDISABLE").to_bytes()
+    assert settings[6][termios.VSUSP] == disabled
+    # macOS suspends on Ctrl-Y too, as one of the "extended" keys.
+    assert not settings[3] & termios.IEXTEN
