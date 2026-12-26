@@ -6,6 +6,7 @@ import MetalPerformanceShaders
 import Synchronization
 
 private let cycleSeconds = 0.1
+private let stopSeconds = 2.0
 private let randomSteps = 20_000
 /// Enough independent work to keep all of a core's arithmetic units busy: with a quarter of it,
 /// an M3 Pro drew about 3 W less.
@@ -43,10 +44,11 @@ final class Heater: Sendable {
 
   func setEffort(_ value: Double) { effort.store(value, ordering: .relaxed) }
 
-  /// Returns when every worker has ended.
-  func stop() {
+  /// Returns when every worker has ended, or when its patience does: a stalled GPU may never
+  /// answer, and a worker that is still stuck ends with the program.
+  func stop(patience: Double = stopSeconds) {
     running.store(false, ordering: .relaxed)
-    threads.wait()
+    _ = threads.wait(timeout: .now() + patience)
   }
 
   private func heat(_ work: Work) {
@@ -67,8 +69,13 @@ final class Heater: Sendable {
 
 /// Four random number generators side by side, and four values that they keep changing.
 private struct RandomLane {
-  private var random = SIMD4<UInt32>.random(in: 1...UInt32.max)
-  private(set) var values = SIMD4<Float>.random(in: 0...1)
+  private var random: SIMD4<UInt32>
+  private(set) var values: SIMD4<Float>
+
+  init(using seed: inout some RandomNumberGenerator) {
+    random = .random(in: 1...UInt32.max, using: &seed)
+    values = .random(in: 0...1, using: &seed)
+  }
 
   @inline(__always)
   mutating func step() {
@@ -85,7 +92,12 @@ private struct RandomLane {
 
 /// CPU work: every step makes new random numbers and multiplies and adds with them.
 struct RandomArithmetic {
-  private var lanes = (0..<randomLanes).map { _ in RandomLane() }
+  private var lanes: [RandomLane]
+
+  init(using seed: inout some RandomNumberGenerator) {
+    lanes = []
+    for _ in 0..<randomLanes { lanes.append(RandomLane(using: &seed)) }
+  }
 
   mutating func run() -> Float {
     for _ in 0..<randomSteps {
@@ -95,7 +107,8 @@ struct RandomArithmetic {
   }
 
   static func worker() -> Work {
-    var arithmetic = RandomArithmetic()
+    var seed = SystemRandomNumberGenerator()
+    var arithmetic = RandomArithmetic(using: &seed)
     return { arithmetic.run().isFinite }
   }
 }

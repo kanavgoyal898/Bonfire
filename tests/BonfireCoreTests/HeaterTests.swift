@@ -54,9 +54,47 @@ private final class Counter: Sendable {
   #expect(noticed)
 }
 
-@Test func theProcessorWorkIsRandomAndStaysFinite() {
-  var (first, second) = (RandomArithmetic(), RandomArithmetic())
-  let results = (0..<50).flatMap { _ in [first.run(), second.run()] }
-  #expect(results.allSatisfy { $0.isFinite })
-  #expect(Set(results).count == results.count)
+@Test func stoppingDoesNotWaitForeverForAStuckWorker() {
+  let (stuck, release) = (DispatchSemaphore(value: 0), DispatchSemaphore(value: 0))
+  let heater = Heater(workers: [
+    {
+      {
+        stuck.signal()
+        release.wait()
+        return true
+      }
+    }
+  ])
+  heater.setEffort(1)
+  stuck.wait()
+  let start = ContinuousClock.now
+  heater.stop(patience: 0.1)
+  #expect(ContinuousClock.now - start < .seconds(5))
+  release.signal()
+}
+
+/// SplitMix64, so that the tests always see the same random numbers.
+private struct Seeded: RandomNumberGenerator {
+  var state: UInt64
+
+  mutating func next() -> UInt64 {
+    state &+= 0x9E37_79B9_7F4A_7C15
+    var z = state
+    z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+    return z ^ (z >> 31)
+  }
+}
+
+@Test func theProcessorWorkFollowsItsRandomSeedAndStaysFinite() {
+  func results(seed: UInt64) -> [Float] {
+    var random = Seeded(state: seed)
+    var arithmetic = RandomArithmetic(using: &random)
+    return (0..<5).map { _ in arithmetic.run() }
+  }
+  let first = results(seed: 1)
+  #expect(first.allSatisfy { $0.isFinite })
+  #expect(Set(first).count > 1)
+  #expect(first == results(seed: 1))
+  #expect(first != results(seed: 2))
 }
