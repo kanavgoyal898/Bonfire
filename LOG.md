@@ -16,6 +16,6 @@ One entry for each PR a session opens, newest at the end.
 
 ## 2026-12-27: Live dashboard (#3)
 
-- Done: added the dashboard with a case temperature graph and `q` to stop. Pipes and logs keep the plain lines. The case temperature is now the median of the battery sensors.
+- Done: added the dashboard with a case temperature graph and `q` to stop. After the user's review, redesigned it with pastel colors and a layout that stays centered at any size. Pipes and logs keep the plain lines. The case temperature is now the median of the battery sensors.
 - Learned: an M3 Pro has six battery sensors, and two report whole degrees only. Their flips moved the average by up to a third of a degree, which the median ignores. The real dashboard drew correctly at 80x24, 120x40, 40x12 and 24x6, and `q` stopped it in 0.02 seconds.
-- Failed: the first terminal tests read the terminal settings after the program had exited, but macOS disconnects a pseudo-terminal at that point. The test program now compares its own settings before and after.
+- Failed: the first pastel version lost its background left of each line. Text-only tests passed; a picture of the screen showed it, and a test now covers it. The first terminal tests read the terminal settings after the program had exited, but macOS disconnects a pseudo-terminal at that point. The test program now compares its own settings before and after.

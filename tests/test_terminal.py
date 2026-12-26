@@ -154,4 +154,4 @@ def test_no_color_turns_the_color_off(terminal, monkeypatch, no_color, colored):
         monkeypatch.setenv("NO_COLOR", no_color)
     screen = terminal("--minutes", "0.02")
     assert screen.wait_for_exit() == 0
-    assert (b"\x1b[38;5;166m" in screen.output) is colored
+    assert (b"38;5;" in screen.output) is colored

@@ -20,30 +20,36 @@ uv run bonfire --target 38 --minutes 60
 uv run bonfire --minutes inf              # heat until you press q
 ```
 
+The dashboard uses pastel colors on a dark background and stays centered in the window. This is an example with made-up values:
+
 ```
-Bonfire                                                                q to stop
+                            Bonfire
+                   target 35 C  ·  24:39 left
 
-Case     35.0 C   target 38 C
-Chip     56.0 C
-Effort   100%  █████████████████████████████████████████████████████████████████
-Left    29:39
+         30.6 C              72.4 C               82%
+          case                chip               effort
 
-Case temperature since the start
- 35.3
-                         ▆
-                        ▃█▃
-                 ▁▂▅▅▆▆▆███
-               ▅▅██████████
-               ████████████
-           ▃▃▆▇████████████
- 34.3 ▁▁▁▄▆████████████████
+                                               ▂▂▂▃▄▄▄▅▆▆▆▇█▇█
+                                    ▂▃▃▄▆▆▆▇██████████████████
+                            ▂▄▄▅▆█████████████████████████████
+                     ▂▄▄▅▇████████████████████████████████████
+               ▁▂▄▆▇██████████████████████████████████████████
+          ▁▃▄▆████████████████████████████████████████████████
+      ▁▃▄▆████████████████████████████████████████████████████
+  ▁▃▄▆████████████████████████████████████████████████████████
+                        19.0 C to 30.6 C
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────
+
+                           q to stop
 ```
 
 - **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
 - **Chip** is the hottest part of the processor.
-- **Effort** is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
+- The graph shows the case temperature since the start, with its lowest and highest value below it.
+- **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
 
-Press `q` or Ctrl-C to stop. The dashboard fits itself to the window; a short window hides the graph. Set `NO_COLOR=1` to turn the color off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead.
+Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` for your terminal's own colors. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead.
 
 Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
 

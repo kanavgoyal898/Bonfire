@@ -2,7 +2,6 @@
 
 import math
 import os
-import re
 import select
 import signal
 import sys
@@ -16,17 +15,28 @@ BLOCKS = " ▁▂▃▄▅▆▇█"
 STEPS = len(BLOCKS) - 1
 # A flat line should look flat, so the graph never zooms in further than this.
 SMALLEST_SPAN_C = 1.0
-AXIS = "{:5.1f} "
-AXIS_WIDTH = 6
 LARGEST_GRAPH_ROWS = 8
+SMALLEST_GRAPH_ROWS = 2
+WIDEST_CONTENT = 72
+MARGIN = 2
+# Three values side by side need this much room; below it they are stacked.
+NARROWEST_COLUMNS = 36
 
 ENTER_SCREEN = "\x1b[?1049h\x1b[?25l"
 LEAVE_SCREEN = "\x1b[?25h\x1b[?1049l"
 TOP_LEFT = "\x1b[H"
 CLEAR_LINE = "\x1b[K"
-CLEAR_BELOW = "\x1b[J"
-# Dark orange: readable on both black and white backgrounds.
-EMBER = "\x1b[38;5;166m"
+# Pastels vanish on a white terminal, so the dashboard brings its own dark background.
+# These are 256-color codes, which every Mac terminal can show.
+BACKGROUND = "\x1b[48;5;236m"
+PINK = "1;38;5;218"
+PEACH = "1;38;5;223"
+LAVENDER = "1;38;5;183"
+MINT = "1;38;5;158"
+SOFT = "38;5;250"
+FAINT = "38;5;242"
+# The graph from bottom to top, cool to warm.
+GRADIENT = ["38;5;153", "38;5;147", "38;5;183", "38;5;218", "38;5;217", "38;5;223"]
 RESET = "\x1b[0m"
 
 
@@ -46,39 +56,88 @@ def describe(status: Status) -> str:
 
 
 def graph(values: list[float], width: int, rows: int) -> list[str]:
-    """Draw values as columns, with the highest and lowest value on the axis."""
-    columns = width - AXIS_WIDTH
-    if len(values) > columns:
-        values = [values[(i + 1) * len(values) // columns - 1] for i in range(columns)]
+    """Draw values as columns over the whole width, oldest on the left."""
+    newest = len(values) - 1
+    values = [values[column * newest // max(1, width - 1)] for column in range(width)]
     low = min(values)
     span = max(max(values) - low, SMALLEST_SPAN_C)
     heights = [max(1, round((value - low) / span * rows * STEPS)) for value in values]
-    lines = []
-    for row in reversed(range(rows)):
-        cells = "".join(BLOCKS[min(STEPS, max(0, height - row * STEPS))] for height in heights)
-        label = AXIS.format(low) if row == 0 else " " * AXIS_WIDTH
-        lines.append(label + cells)
-    if rows > 1:
-        lines[0] = AXIS.format(low + span) + lines[0][AXIS_WIDTH:]
-    return [line.rstrip() for line in lines]
+    return [
+        "".join(BLOCKS[min(STEPS, max(0, height - row * STEPS))] for height in heights)
+        for row in reversed(range(rows))
+    ]
+
+
+def _header(status, target, room):
+    goal, left = f"target {target:g} C", f"{format_left(status.seconds_left)} left"
+    if math.isinf(status.seconds_left):
+        left = "no time limit"
+    together = f"{goal}  ·  {left}"
+    details = [together] if len(together) <= room else [goal, left]
+    return [[(PINK, "Bonfire")], *([(SOFT, detail)] for detail in details)]
+
+
+def _values(status, room):
+    values = [
+        ("case", f"{status.reading.case:.1f} C", PEACH),
+        ("chip", f"{status.reading.chip:.1f} C", LAVENDER),
+        ("effort", f"{status.effort:.0%}", MINT),
+    ]
+    if room < NARROWEST_COLUMNS:
+        return [[(SOFT, f"{name} "), (style, value)] for name, value, style in values]
+    column = room // len(values)
+    return [
+        [(style, value.center(column)) for _, value, style in values],
+        [(SOFT, name.center(column)) for name, _, _ in values],
+    ]
+
+
+def _bar(effort, room):
+    full = round(effort * room)
+    return [[(MINT, "━" * full), (FAINT, "─" * (room - full))]]
+
+
+def _history(history, room, rows):
+    lines = graph(history, room, rows)
+    colors = [GRADIENT[row * len(GRADIENT) // rows] for row in reversed(range(rows))]
+    caption = f"{min(history):.1f} C to {max(history):.1f} C"
+    return [[(color, line)] for color, line in zip(colors, lines, strict=True)] + [
+        [(SOFT, caption)]
+    ]
+
+
+def _center(line, width):
+    """Clip a line of (style, text) spans to the width and pad it to the middle."""
+    clipped, room = [], width
+    for style, text in line:
+        clipped.append((style, text[:room]))
+        room -= len(clipped[-1][1])
+    return [(SOFT, " " * (room // 2)), *clipped]
 
 
 def render(status: Status, target: float, history: list[float], width: int, height: int):
-    """Lay the dashboard out as plain lines that fit the terminal."""
-    title, hint = "Bonfire", "q to stop"
-    bar = max(0, width - len("Effort   100%  "))
-    lines = [
-        title + hint.rjust(width - len(title)),
-        f"Case    {status.reading.case:5.1f} C   target {target:g} C",
-        f"Chip    {status.reading.chip:5.1f} C",
-        f"Effort  {status.effort:5.0%}  {'█' * round(status.effort * bar)}",
-        f"Left    {format_left(status.seconds_left)}",
-    ]
-    rows = min(LARGEST_GRAPH_ROWS, height - len(lines) - 3)
-    if rows >= 2 and width > AXIS_WIDTH:
-        lines.insert(1, "")
-        lines += ["", "Case temperature since the start", *graph(history, width, rows)]
-    return [line[:width] for line in lines[:height]]
+    """Lay the dashboard out as centered lines of (style, text) spans that fit the terminal."""
+    room = max(1, min(WIDEST_CONTENT, width - 2 * MARGIN))
+    hint = [(SOFT, "q to stop")]
+    blocks = [_header(status, target, room), _values(status, room), _bar(status.effort, room)]
+    used = sum(map(len, blocks)) + 1
+    gaps = len(blocks) + 1
+    rows = min(LARGEST_GRAPH_ROWS, height - used - gaps - 1)
+    if rows >= SMALLEST_GRAPH_ROWS:
+        blocks.insert(2, _history(history, room, rows))
+    lines = []
+    for block in blocks:
+        lines += block
+        if used + gaps <= height:
+            lines.append([])
+    lines = [*lines[: height - 1], hint]
+    above = (height - len(lines)) // 2
+    below = height - above - len(lines)
+    return [[]] * above + [_center(line, width) for line in lines] + [[]] * below
+
+
+def paint(line) -> str:
+    return "".join(f"\x1b[{style}m{text}{RESET}{BACKGROUND}" for style, text in line)
 
 
 class Dashboard:
@@ -116,10 +175,14 @@ class Dashboard:
         self._history.append(status.reading.case)
         size = os.get_terminal_size(sys.stdout.fileno())
         lines = render(status, self._target, self._history, size.columns, size.lines)
-        text = "\r\n".join(line + CLEAR_LINE for line in lines)
         if self._color:
-            text = re.sub("[▁-█]+", lambda blocks: EMBER + blocks[0] + RESET, text)
-        self._write(TOP_LEFT + text + CLEAR_BELOW)
+            lines = [paint(line) for line in lines]
+        else:
+            lines = ["".join(text for _, text in line) for line in lines]
+        # Clearing comes before the text: after a full line it would erase the last character.
+        text = "\r\n".join(CLEAR_LINE + line for line in lines)
+        background = BACKGROUND if self._color else ""
+        self._write(TOP_LEFT + background + text + RESET)
 
     def wait(self, seconds: float):
         """Sleep, but stop the session as soon as q is pressed."""

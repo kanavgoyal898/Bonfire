@@ -1,6 +1,6 @@
 import pytest
 
-from bonfire.dashboard import describe, format_left, graph, render
+from bonfire.dashboard import BACKGROUND, describe, format_left, graph, paint, render
 from bonfire.sensors import Reading
 from bonfire.session import Status
 
@@ -19,37 +19,83 @@ def test_status_line():
     assert describe(STATUS) == "case  34.0 C   chip  71.3 C   effort  50%   left 1:30"
 
 
+def screen(width, height, status=STATUS, target=35.0, history=(33.5, 34.04)):
+    lines = render(status, target, list(history), width, height)
+    return ["".join(text for _, text in line) for line in lines]
+
+
 def test_graph_rises_from_the_lowest_to_the_highest_value():
-    assert graph([30.0, 31.0, 32.0], width=10, rows=2) == [" 32.0   █", " 30.0 ▁██"]
+    assert graph([30.0, 31.0, 32.0], width=3, rows=2) == ["  █", "▁██"]
 
 
 def test_graph_does_not_blow_up_sensor_noise():
-    assert graph([34.0, 34.0, 34.1], width=10, rows=1) == [" 34.0 ▁▁▁"]
+    assert graph([34.0, 34.0, 34.1], width=3, rows=1) == ["▁▁▁"]
+
+
+def test_short_history_is_stretched_over_the_whole_width():
+    assert graph([30.0, 40.0], width=6, rows=1) == ["▁▁▁▁▁█"]
+    assert graph([30.0], width=4, rows=1) == ["▁▁▁▁"]
 
 
 def test_long_history_is_squeezed_and_keeps_the_newest_value():
-    history = [30.0] * 5000 + [40.0]
-    (row,) = graph(history, width=16, rows=1)
-    assert len(row) == 16
-    assert row.endswith("▁█")
+    assert graph([30.0] * 5000 + [40.0], width=10, rows=1) == ["▁" * 9 + "█"]
 
 
 def test_dashboard_shows_every_value():
-    text = "\n".join(render(STATUS, target=35.0, history=[33.5, 34.04], width=80, height=24))
+    text = "\n".join(screen(80, 24))
     for part in ("Bonfire", "34.0 C", "target 35 C", "71.3 C", "50%", "1:30", "q to stop", "▁"):
         assert part in text
+    assert "33.5 C to 34.0 C" in text
 
 
 @pytest.mark.parametrize("width", [1, 8, 20, 40, 80, 200])
 @pytest.mark.parametrize("height", [1, 3, 5, 9, 12, 24, 60])
 def test_dashboard_always_fits_the_terminal(width, height):
-    lines = render(STATUS, target=35.0, history=[33.0, 34.0] * 300, width=width, height=height)
-    assert 0 < len(lines) <= height
+    lines = screen(width, height, history=[33.0, 34.0] * 300)
+    assert len(lines) == height
     assert max(map(len, lines)) <= width
 
 
+@pytest.mark.parametrize("width", [20, 33, 40, 80, 121, 200])
+def test_every_line_is_centered(width):
+    # A flat history, because a rising graph has more ink on its right side.
+    for line in screen(width, 30, history=[34.0]):
+        text = line.strip()
+        if text:
+            left = len(line) - len(line.lstrip())
+            right = width - left - len(text)
+            # Text inside a stat column can sit a little off, never a whole column.
+            assert abs(left - right) <= 3, line
+
+
+@pytest.mark.parametrize("height", [24, 41, 60])
+def test_the_dashboard_is_centered_from_top_to_bottom(height):
+    lines = screen(80, height)
+    used = [index for index, line in enumerate(lines) if line.strip()]
+    above, below = used[0], height - 1 - used[-1]
+    assert abs(above - below) <= 1
+
+
+def test_a_narrow_terminal_stacks_the_values():
+    lines = [line.strip() for line in screen(24, 24)]
+    assert "case 34.0 C" in lines
+    assert "chip 71.3 C" in lines
+    assert "effort 50%" in lines
+
+
 def test_a_short_terminal_drops_the_graph_first():
-    lines = render(STATUS, target=35.0, history=[33.0, 34.0], width=40, height=6)
-    text = "\n".join(lines)
-    assert "Left" in text and "q to stop" in text
+    text = "\n".join(screen(60, 7))
+    assert "34.0 C" in text and "q to stop" in text
     assert "▁" not in text
+
+
+def test_the_way_out_is_always_visible():
+    for height in range(1, 30):
+        assert any("q to stop" in line for line in screen(30, height))
+
+
+def test_every_cell_keeps_the_dark_background():
+    for line in render(STATUS, 35.0, [34.0], 80, 24):
+        # Any reset, also the short form without a number, must be followed by the background.
+        for code in ("\x1b[0m", "\x1b[m"):
+            assert all(part.startswith(BACKGROUND) for part in paint(line).split(code)[1:])
