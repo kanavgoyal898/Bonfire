@@ -25,7 +25,7 @@ uv sync
 ## Layout
 
 - `src/bonfire/`: the application. `cli.py` is the command, `dashboard.py` the live view, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes, `awake.py` the sleep prevention.
-- `Sources/BonfireCore/`: the Swift version, in progress (see `TASKS.md`). `Session.swift` is the control loop, `Options.swift` the command line, `Layout.swift` the dashboard layout.
+- `Sources/BonfireCore/`: the Swift version, in progress (see `TASKS.md`). `Session.swift` is the control loop, `Options.swift` the command line, `Layout.swift` the dashboard layout, `Sensors.swift` the macOS readings, `Awake.swift` the sleep prevention.
 - `tests/`: the Python tests. The Swift tests are in `tests/BonfireCoreTests/`.
 - `docs/decisions/`: decision records.
 
