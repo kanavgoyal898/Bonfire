@@ -1,0 +1,144 @@
+import Foundation
+import Testing
+
+@testable import BonfireCore
+
+private let status = Status(
+  reading: Reading(case: 34.04, chip: 71.26), effort: 0.5, secondsLeft: 90)
+
+private func screen(
+  _ width: Int, _ height: Int, status: Status = status, target: Double = 35,
+  history: [Double] = [33.5, 34.04]
+) -> [String] {
+  render(status, target: target, history: history, width: width, height: height)
+    .map { $0.map(\.text).joined() }
+}
+
+private func trimmed(_ line: String) -> String { line.trimmingCharacters(in: .whitespaces) }
+
+@Test(arguments: [
+  (0.0, "0:00"), (59.6, "1:00"), (1800, "30:00"), (7325, "2:02:05"), (.infinity, "no limit"),
+])
+func timeLeft(seconds: Double, text: String) {
+  #expect(formatLeft(seconds) == text)
+}
+
+@Test func statusLine() {
+  #expect(describe(status) == "case  34.0 C   chip  71.3 C   effort  50%   left 1:30")
+}
+
+@Test func graphRisesFromTheLowestToTheHighestValue() {
+  #expect(graph([30, 31, 32], width: 3, rows: 2) == ["  █", "▁██"])
+}
+
+@Test func graphDoesNotBlowUpSensorNoise() {
+  #expect(graph([34, 34, 34.1], width: 3, rows: 1) == ["▁▁▁"])
+}
+
+@Test func shortHistoryIsStretchedOverTheWholeWidth() {
+  #expect(graph([30, 40], width: 6, rows: 1) == ["▁▁▁▁▁█"])
+  #expect(graph([30], width: 4, rows: 1) == ["▁▁▁▁"])
+}
+
+@Test func longHistoryIsSqueezedAndKeepsTheNewestValue() {
+  let history = Array(repeating: 30.0, count: 5000) + [40]
+  #expect(graph(history, width: 10, rows: 1) == ["▁▁▁▁▁▁▁▁▁█"])
+}
+
+@Test func dashboardShowsEveryValue() {
+  let text = screen(80, 24).joined(separator: "\n")
+  for part in [
+    "Bonfire", "34.0 C", "target 35 C", "71.3 C", "50%", "1:30", "q to stop", "▁",
+    "33.5 C to 34.0 C",
+  ] {
+    #expect(text.contains(part))
+  }
+}
+
+@Test func withoutLimitsTheHeaderSaysSo() {
+  let endless = Status(reading: status.reading, effort: 1, secondsLeft: .infinity)
+  let text = screen(80, 24, status: endless, target: .infinity).joined(separator: "\n")
+  #expect(text.contains("no target  ·  no time limit"))
+}
+
+@Test(arguments: [1, 8, 20, 40, 80, 200], [1, 3, 5, 9, 12, 24, 60])
+func dashboardAlwaysFitsTheTerminal(width: Int, height: Int) {
+  let history = Array(repeating: [33.0, 34.0], count: 300).flatMap { $0 }
+  let lines = screen(width, height, history: history)
+  #expect(lines.count == height)
+  #expect(lines.allSatisfy { $0.count <= width })
+}
+
+@Test(arguments: [20, 33, 40, 80, 121, 200]) func everyLineIsCentered(width: Int) {
+  // A flat history, because a rising graph has more ink on its right side.
+  for line in screen(width, 30, history: [34]) where !trimmed(line).isEmpty {
+    let left = line.prefix { $0 == " " }.count
+    let right = width - left - trimmed(line).count
+    // Text inside a stat column can sit a little off, never a whole column.
+    #expect(abs(left - right) <= 3, "\(line)")
+  }
+}
+
+@Test(arguments: [24, 41, 60]) func dashboardIsCenteredFromTopToBottom(height: Int) throws {
+  let lines = screen(80, height)
+  let first = try #require(lines.firstIndex { !trimmed($0).isEmpty })
+  let last = try #require(lines.lastIndex { !trimmed($0).isEmpty })
+  #expect(abs(first - (height - 1 - last)) <= 1)
+}
+
+@Test func aNarrowTerminalStacksTheValues() {
+  let lines = screen(24, 24).map(trimmed)
+  #expect(lines.contains("● case 34.0 C"))
+  #expect(lines.contains("● chip 71.3 C"))
+  #expect(lines.contains("● effort 50%"))
+}
+
+@Test func aShortTerminalDropsTheGraphFirst() {
+  let text = screen(60, 7).joined()
+  #expect(text.contains("34.0 C") && text.contains("q to stop"))
+  #expect(!text.contains("▁"))
+}
+
+@Test(arguments: 1..<30) func theWayOutIsAlwaysVisible(height: Int) {
+  #expect(screen(30, height).contains { $0.contains("q to stop") })
+}
+
+private func luminance(_ color: [Double]) -> Double {
+  let linear = color.map { value -> Double in
+    let channel = value / 255
+    return channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+  }
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
+/// The RGB value of a "38;5;N" style from the 256-color cube or its grays.
+private func terminalColor(_ style: String) throws -> [Double] {
+  let index = try #require(Int(style.dropFirst("38;5;".count)))
+  if index >= 232 { return Array(repeating: Double(8 + 10 * (index - 232)), count: 3) }
+  let levels = [0.0, 95, 135, 175, 215, 255]
+  let cube = index - 16
+  return [levels[cube / 36], levels[cube / 6 % 6], levels[cube % 6]]
+}
+
+@Test(arguments: Style.spectrum + [Style.gray], [[255.0, 255, 255], [30, 30, 30], [0, 0, 0]])
+func colorsStandOutOnLightAndDarkTerminals(style: String, background: [Double]) throws {
+  let pair = [luminance(try terminalColor(style)), luminance(background)]
+  // WCAG AA for graphics.
+  #expect((pair.max()! + 0.05) / (pair.min()! + 0.05) >= 3)
+}
+
+@Test(arguments: 16..<30) func theGraphAlwaysRunsFromVioletToRed(height: Int) {
+  let lines = render(status, target: 35, history: [33, 34], width: 80, height: height)
+  let colors = lines.filter { $0.count == 2 && $0[1].text.contains("█") }.map { $0[1].style }
+  #expect(colors.first == Style.spectrum.last)
+  #expect(colors.last == Style.spectrum.first)
+}
+
+@Test func textAndBackgroundStayTheTerminalsOwn() {
+  for line in render(status, target: 35, history: [33, 34], width: 80, height: 24) {
+    #expect(!paint(line).contains("48;"))
+    for span in line where span.text.contains(where: { $0.isLetter || $0.isNumber }) {
+      #expect(!span.style.contains("38;"))
+    }
+  }
+}
