@@ -17,7 +17,8 @@ private func screen(
 private func trimmed(_ line: String) -> String { line.trimmingCharacters(in: .whitespaces) }
 
 @Test(arguments: [
-  (0.0, "0:00"), (59.6, "1:00"), (1800, "30:00"), (7325, "2:02:05"), (.infinity, "no limit"),
+  (0.0, "0:00"), (59.6, "1:00"), (1800, "30:00"), (7325, "2:02:05"), (6e13, "16666666666:40:00"),
+  (.infinity, "no limit"),
 ])
 func timeLeft(seconds: Double, text: String) {
   #expect(formatLeft(seconds) == text)

@@ -42,4 +42,4 @@ One entry for each PR a session opens, newest at the end.
 
 - Done: added a Swift package with the control loop, the options and the dashboard layout, next to the Python app. In 1,500 random screens, Swift and Python drew the same 53,395 lines.
 - Learned: a throwaway Swift heater matched the Python loads only with a SIMD loop on the CPU. In three alternating rounds on a charging M3 Pro, Python drew 77.1, 65.0 and 61.5 W, Swift with SIMD 63.4, 64.4 and 60.3 W, and Swift with a simple loop 56.6, 60.1 and 57.2 W. Swift does not add heat; the reason to move is a small native program instead of a 283 MB environment.
-- Failed: the first comparison found 228 lines that were one space off, because Python centers text differently in odd widths. `Tests/` and `tests/` are the same directory on macOS, so the package names the path itself.
+- Failed: the first comparison found 228 lines that were one space off, because Python centers text differently in odd widths. `Tests/` and `tests/` are the same directory on macOS, so the package names the path itself. The code review found that sessions of more than 2^31 hours showed a negative time left, which is fixed with a test.

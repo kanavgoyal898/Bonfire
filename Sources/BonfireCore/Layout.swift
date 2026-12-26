@@ -54,7 +54,7 @@ func formatLeft(_ seconds: Double) -> String {
   guard let total = Int(exactly: seconds.rounded(.toNearestOrEven)) else { return noLimit }
   let (hours, minutes, rest) = (total / 3600, total / 60 % 60, total % 60)
   return hours > 0
-    ? String(format: "%d:%02d:%02d", hours, minutes, rest)
+    ? "\(hours)" + String(format: ":%02d:%02d", minutes, rest)
     : String(format: "%d:%02d", minutes, rest)
 }
 
