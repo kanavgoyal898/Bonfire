@@ -13,3 +13,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: added the `bonfire` command with sensors, worker processes, the control loop and plain text output.
 - Learned: on an M3 Pro, one 10-minute run at full effort took the case from 34.3 C to 35.5 C, where it levelled off for the last 4 minutes. The chip reached 74.5 C at most, and `thermalState` went to fair after 150 seconds and never to serious. CPU and GPU together drew 57 to 73 W, against 5 to 8 W idle.
 - Failed: the first version read thermal pressure from the `OSThermalNotification` level and stopped after 3.7 minutes. That level said "heavy" while the official `thermalState` said only "fair", so the code now reads `thermalState`. The tests could not catch this because they fake the level. The battery's own power figures did not change in 24 seconds of polling, so short measurements used the `PSTR` power sensor instead.
+
+## 2026-12-27: Live dashboard (#3)
+
+- Done: added the dashboard with a case temperature graph and `q` to stop. Pipes and logs keep the plain lines. The case temperature is now the median of the battery sensors.
+- Learned: an M3 Pro has six battery sensors, and two report whole degrees only. Their flips moved the average by up to a third of a degree, which the median ignores. The real dashboard drew correctly at 80x24, 120x40, 40x12 and 24x6, and `q` stopped it in 0.02 seconds.
+- Failed: the first terminal tests read the terminal settings after the program had exited, but macOS disconnects a pseudo-terminal at that point. The test program now compares its own settings before and after.
