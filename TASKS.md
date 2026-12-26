@@ -4,4 +4,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 
 - [x] Standard repo files and CI (#1)
 - [x] Heater with plain text output: read temperatures without sudo, run heavy work on the CPU and the GPU, ease off near `--target`, stop after `--minutes`, on serious thermal pressure or on failed readings, and leave no workers behind. Measure the heat output before choosing the compute library, and record the choice in `docs/decisions/`. (#2)
-- [ ] Live dashboard: case and chip temperature, history graph, effort, time left, and `q` or Ctrl-C to stop
+- [x] Live dashboard: case and chip temperature, history graph, effort, time left, and `q` or Ctrl-C to stop (#3)

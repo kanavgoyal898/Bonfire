@@ -23,7 +23,7 @@ uv sync
 
 ## Layout
 
-- `src/bonfire/`: the application. `cli.py` is the command, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes.
+- `src/bonfire/`: the application. `cli.py` is the command, `dashboard.py` the live view, `session.py` the control loop, `sensors.py` the macOS readings, `load.py` the worker processes.
 - `tests/`: the tests.
 - `docs/decisions/`: decision records.
 
@@ -32,7 +32,7 @@ uv sync
 - Python 3.12, managed with `uv`. Dependencies are pinned to exact versions, and `uv.lock` is committed.
 - `--target` and `--minutes` have no upper or lower limits. This is a product decision; do not add any.
 - Heating stops for safety in two cases only: macOS reports serious thermal pressure, or temperature readings fail.
-- Tests use fake sensors and never heat the machine. Control loop tests use a fake clock; `tests/test_load.py` starts real workers at zero effort to prove that they exit.
+- Tests use fake sensors and never heat the machine. Control loop tests use a fake clock; `tests/test_load.py` starts real workers at zero effort to prove that they exit, and `tests/test_terminal.py` runs the real command in a pseudo-terminal the same way.
 
 ## Gotchas
 

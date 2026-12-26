@@ -1,11 +1,13 @@
 """The bonfire command."""
 
 import argparse
+import contextlib
 import math
 import os
 import sys
 import time
 
+from bonfire.dashboard import Dashboard, describe
 from bonfire.load import Load
 from bonfire.sensors import MacSensors, SensorError
 from bonfire.session import Status, Stop, run
@@ -27,7 +29,7 @@ def number(text: str) -> float:
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="bonfire",
-        description="Warm a cold MacBook by running heavy computation. Press Ctrl-C to stop.",
+        description="Warm a cold MacBook by running heavy computation. Press q or Ctrl-C to stop.",
     )
     parser.add_argument(
         "--target",
@@ -46,35 +48,33 @@ def parse_args(argv=None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def format_left(seconds: float) -> str:
-    if math.isinf(seconds):
-        return "no limit"
-    minutes, seconds = divmod(round(seconds), 60)
-    hours, minutes = divmod(minutes, 60)
-    return f"{hours}:{minutes:02}:{seconds:02}" if hours else f"{minutes}:{seconds:02}"
+class PlainLines:
+    """Output for pipes and logs, where a dashboard makes no sense."""
 
+    tick = 5
+    wait = staticmethod(time.sleep)
 
-def describe(status: Status) -> str:
-    return (
-        f"case {status.reading.case:5.1f} C   chip {status.reading.chip:5.1f} C   "
-        f"effort {status.effort:4.0%}   left {format_left(status.seconds_left)}"
-    )
+    def show(self, status: Status):
+        print(describe(status), flush=True)
 
 
 def main() -> int:
     args = parse_args()
+    in_terminal = sys.stdin.isatty() and sys.stdout.isatty()
+    view = Dashboard(args.target) if in_terminal else contextlib.nullcontext(PlainLines())
     try:
         sensors = MacSensors()
-        with Load(cpu_workers=os.cpu_count(), gpu=True) as load:
+        with Load(cpu_workers=os.cpu_count(), gpu=True) as load, view as output:
             stop = run(
                 args.target,
                 args.minutes,
+                tick=output.tick,
                 read=sensors.read,
                 pressure=sensors.pressure,
                 load=load,
-                report=lambda status: print(describe(status), flush=True),
+                report=output.show,
                 clock=time.monotonic,
-                sleep=time.sleep,
+                sleep=output.wait,
             )
     except SensorError as error:
         print(f"bonfire: cannot start: {error}.", file=sys.stderr)

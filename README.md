@@ -2,8 +2,6 @@
 
 A small terminal dashboard that warms a cold MacBook by running heavy computation on its CPU and GPU.
 
-**Status:** the heater works and prints plain text. The live dashboard comes next; see [TASKS.md](TASKS.md).
-
 ## Install
 
 You need a Mac with Apple silicon and [uv](https://docs.astral.sh/uv/).
@@ -19,21 +17,39 @@ uv sync
 ```sh
 uv run bonfire                            # heat towards 35 C for 30 minutes
 uv run bonfire --target 38 --minutes 60
-uv run bonfire --minutes inf              # heat until you press Ctrl-C
+uv run bonfire --minutes inf              # heat until you press q
 ```
 
+The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
+
 ```
-case  34.3 C   chip  54.0 C   effort 100%   left 10:00
-case  35.3 C   chip  71.4 C   effort 100%   left 4:56
-case  35.4 C   chip  71.2 C   effort 100%   left 0:01
-Time is up.
+                            Bonfire
+                   target 35 C  ·  24:39 left
+
+         30.6 C              72.4 C               82%
+         ● case              ● chip             ● effort
+
+                                               ▂▂▂▃▄▄▄▅▆▆▆▇█▇█
+                                    ▂▃▃▄▆▆▆▇██████████████████
+                            ▂▄▄▅▆█████████████████████████████
+                     ▂▄▄▅▇████████████████████████████████████
+               ▁▂▄▆▇██████████████████████████████████████████
+          ▁▃▄▆████████████████████████████████████████████████
+      ▁▃▄▆████████████████████████████████████████████████████
+  ▁▃▄▆████████████████████████████████████████████████████████
+                        19.0 C to 30.6 C
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────
+
+                           q to stop
 ```
 
-- **case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
-- **chip** is the hottest part of the processor.
-- **effort** is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
+- **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
+- **Chip** is the hottest part of the processor.
+- The graph shows the case temperature since the start, with its lowest and highest value below it.
+- **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target.
 
-Press Ctrl-C to stop.
+Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead.
 
 Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
 

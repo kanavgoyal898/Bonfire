@@ -13,6 +13,7 @@ from ctypes import (
     c_void_p,
 )
 from dataclasses import dataclass
+from statistics import median
 
 IOKIT = "/System/Library/Frameworks/IOKit.framework/IOKit"
 CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
@@ -61,7 +62,7 @@ def summarize(samples: list[tuple[str, float]]) -> Reading:
         raise SensorError("no battery temperature")
     if not chip:
         raise SensorError("no chip temperature")
-    return Reading(case=sum(case) / len(case), chip=max(chip))
+    return Reading(case=median(case), chip=max(chip))
 
 
 def _bind(library, name, result, *arguments):
