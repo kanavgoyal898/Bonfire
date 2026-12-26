@@ -88,7 +88,7 @@ private func heat(
       read: read,
       pressure: machine.pressure,
       isHeating: { heater.isHeating },
-      setEffort: heater.setEffort,
+      setEffort: { heater.setEffort($0) },
       report: { status in
         if let dashboard { dashboard.show(status) } else { show(describe(status) + "\n") }
       },

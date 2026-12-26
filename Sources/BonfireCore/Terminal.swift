@@ -17,12 +17,15 @@ func catchSignals() {
   var ends: [Int32] = [0, 0]
   precondition(pipe(&ends) == 0, "no pipe for signals")
   signalPipe = (ends[0], ends[1])
-  for number in [SIGINT, SIGTERM] {
-    signal(number) { number in
-      var byte = UInt8(number)
-      write(signalPipe.write, &byte, 1)
-    }
+  var action = sigaction()
+  action.__sigaction_u.__sa_handler = { number in
+    var byte = UInt8(number)
+    write(signalPipe.write, &byte, 1)
   }
+  // Only the first signal asks for an orderly stop. A second one ends the program at once, in
+  // case it is stuck on output that nobody reads.
+  action.sa_flags = SA_RESTART | Int32(bitPattern: UInt32(SA_RESETHAND))
+  for number in [SIGINT, SIGTERM] { sigaction(number, &action, nil) }
 }
 
 /// Wait for a signal, and for keys if asked. Without a time limit it waits as long as it takes.
@@ -100,10 +103,11 @@ final class Dashboard {
     changed.c_lflag &= ~tcflag_t(ECHO | ICANON)
     // Ctrl-S would block the next redraw, and with it every check on the heat.
     changed.c_iflag &= ~tcflag_t(IXON)
-    // Ctrl-Z, and Ctrl-Y on macOS, would leave the shell on the dashboard's screen.
+    // Ctrl-Z, Ctrl-Y on macOS, and Ctrl-\ would leave the shell on the dashboard's screen.
     changed.c_lflag &= ~tcflag_t(IEXTEN)
     withUnsafeMutableBytes(of: &changed.c_cc) { keys in
       keys[Int(VSUSP)] = noKey
+      keys[Int(VQUIT)] = noKey
       keys[Int(VMIN)] = 1
       keys[Int(VTIME)] = 0
     }

@@ -45,6 +45,19 @@ private final class Counter: Sendable {
   #expect(counter.runs.load(ordering: .relaxed) == after)
 }
 
+@Test func theHeatEndsWhenTheControlLoopGoesQuiet() {
+  let counter = Counter()
+  let heater = Heater(workers: [counter.worker])
+  defer { heater.stop() }
+  heater.setEffort(1, lifetime: 0.2)
+  let started = waitUntil { counter.runs.load(ordering: .relaxed) > 0 }
+  #expect(started)
+  Thread.sleep(forTimeInterval: 0.5)
+  let after = counter.runs.load(ordering: .relaxed)
+  Thread.sleep(forTimeInterval: 0.3)
+  #expect(counter.runs.load(ordering: .relaxed) == after)
+}
+
 @Test func aFailedWorkerIsNoticed() {
   let heater = Heater(workers: [Counter(works: false).worker])
   defer { heater.stop() }

@@ -169,13 +169,14 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   #expect(try screen.waitForExit() == 0)
 }
 
-@Test func noKeyCanSuspendTheDashboard() throws {
+@Test func noKeyCanSuspendOrKillTheDashboard() throws {
   let screen = try Terminal()
   try screen.wait(for: "q to stop")
   var settings = termios()
   try #require(tcgetattr(screen.slave, &settings) == 0)
-  let suspend = withUnsafeBytes(of: &settings.c_cc) { $0[Int(VSUSP)] }
-  #expect(Int(suspend) == fpathconf(screen.slave, _PC_VDISABLE))
+  let keys = withUnsafeBytes(of: &settings.c_cc) { [$0[Int(VSUSP)], $0[Int(VQUIT)]] }
+  let off = UInt8(fpathconf(screen.slave, _PC_VDISABLE))
+  #expect(keys == [off, off])
   // macOS suspends on Ctrl-Y too, as one of the "extended" keys.
   #expect(settings.c_lflag & tcflag_t(IEXTEN) == 0)
 }
@@ -265,6 +266,30 @@ private func runPiped(_ arguments: [String], interruptAfterFirstLine: Bool = fal
   let result = try runPiped(noHeat, interruptAfterFirstLine: true)
   #expect(result.code == 0)
   #expect(result.output.hasSuffix("Stopped.\n"))
+}
+
+@Test func aSecondCtrlCEndsASessionWhoseOutputIsStuck() throws {
+  let process = Process()
+  process.executableURL = URL(filePath: command)
+  process.arguments = noHeat
+  process.standardInput = FileHandle.nullDevice
+  // A full pipe that nobody reads, like `bonfire | less` left on its first page.
+  let output = Pipe()
+  let end = output.fileHandleForWriting.fileDescriptor
+  let flags = fcntl(end, F_GETFL)
+  _ = fcntl(end, F_SETFL, flags | O_NONBLOCK)
+  while write(end, "x", 1) == 1 {}
+  _ = fcntl(end, F_SETFL, flags)
+  process.standardOutput = output
+  try process.run()
+  defer { kill(process.processIdentifier, SIGKILL) }
+  for _ in 0..<2 {
+    Thread.sleep(forTimeInterval: 1)
+    process.interrupt()
+  }
+  let limit = Date(timeIntervalSinceNow: 5)
+  while process.isRunning && Date() < limit { Thread.sleep(forTimeInterval: 0.05) }
+  #expect(!process.isRunning)
 }
 
 @Test func helpAndMistakesNeverStartASession() throws {
