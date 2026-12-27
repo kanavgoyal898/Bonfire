@@ -33,49 +33,62 @@ bonfire --minutes 60               # full effort for an hour
 
 Without the copy, use `swift run -c release bonfire` in the project folder instead.
 
-In a terminal, each session starts with a short menu that shows the case temperature, the target and the time. Press Enter to keep a value, or type a new one. `inf` means no limit, and `q` quits. The heating starts after the second answer.
+In a terminal, Bonfire first shows the temperatures and lets you choose the target and the time. Nothing heats yet:
 
 ```
-Bonfire: Enter keeps the value in brackets, inf means no limit, q quits.
-The case is at 30.6 C now.
-Target in C [inf]: 35
-Minutes [inf]: 30
+                    Bonfire
+                 Ready to heat
+
+         30.6 C                  44.1 C
+         ● case                  ● chip
+
+      [no target]               no limit
+       ↑↓ target                ←→ time
+
+                on battery, 45%
+
+type a number or inf  ·  tab switch  ·  r reset
+          enter to start  ·  q to quit
 ```
 
-The menu tells you when the case is already as warm as the target. With a time of 0 minutes or less, Bonfire says that there is nothing to do and ends.
+The brackets mark the selected value. Change the values with the arrow keys, or type an exact one, such as `36.5`, and press Enter. `inf` means no limit. When nothing is being typed, Enter starts the heating on the same screen. The line under the name tells you when the case is already as warm as the target, and when a value is not a number.
 
-Options that you give on the command line are already filled in. There is no menu when the input or the output is a file or a pipe.
+Options that you give on the command line are already filled in. There is no such screen when the input or the output is a file or a pipe.
 
-The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example of `--target 35 --minutes 30` with made-up values:
+The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
 
 ```
-                            Bonfire
-                     Heating at full effort
-                   target 35 C  ·  24:39 left
+                                Bonfire
+                         Heating at full effort
+                       target 37 C  ·  20:00 left
 
-         30.6 C              72.4 C              100%
-         ● case              ● chip             ● effort
+         34.8 C                  72.4 C                   100%
+         ● case                  ● chip                 ● effort
 
-  target ─────────────────────────────────────────────────────
+                 +4.2 C so far  ·  about 11 min to 37 C
 
-                                               ▁▁▂▂▃▃▄▄▄▅▅▅▆▆▆
-                                  ▁▁▂▃▃▄▅▅▆▇▇█████████████████
-                         ▁▂▃▄▅▅▆▇█████████████████████████████
-                 ▁▃▃▄▅▆▇██████████████████████████████████████
-         ▁▂▃▄▅▆▇██████████████████████████████████████████████
-  ▁▁▂▄▅▆▇█████████████████████████████████████████████████████
-  5:21 ago              19.0 C to 30.6 C                   now
+target ─────────────────────────────────────────────────────────────────
 
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                             ▁▁▁▁▂▂▂▃▃▃▄▄▄▄▅▅▅▅▆▆▆▆▇▇▇▇▇
+                          ▁▁▂▂▃▃▄▄▄▅▅▆▆▆▇▇▇█████████████████████████████
+            ▁▁▂▃▃▄▄▅▆▆▇▇████████████████████████████████████████████████
+▁▁▂▂▃▄▅▅▆▇▇█████████████████████████████████████████████████████████████
+10:00 ago                   30.6 C to 34.8 C                         now
 
-      ↑↓ target  ·  ←→ time  ·  r reset  ·  q to stop
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        CPU 1024 × 1024  ·  GPU 4096 × 4096  ·  on battery, 45%
+
+            ↑↓ target  ·  ←→ time  ·  r reset  ·  q to stop
 ```
 
 - The line under the name says what Bonfire is doing: heating at full effort, easing off near the target, or holding because the case is warm enough.
 - **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
 - **Chip** is the hottest part of the processor.
+- The line above the graph says how much the case has warmed and how long the target will take. The time appears after a minute. It assumes that the case keeps warming as fast as in the last minute, but warming slows down, so expect it to take somewhat longer, above all in the first minutes. Without a target you see the speed instead. `levelled off` means that the case has not warmed for 5 minutes at full effort, so it will hardly get warmer.
 - The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value. A line marks the target. The graph stretches to include it, so a target far away makes the curve flatter.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
+- The line near the bottom shows the size of the matrices that the CPU and the GPU multiply. They grow to what your Mac can keep up with. It also shows the battery's charge when the Mac is not on a charger.
 
 While it runs, these keys change the session and keep the graph:
 
@@ -89,9 +102,9 @@ Left and `r` never end the session: they change the time only if at least a minu
 
 Press `q` or Ctrl-C to stop. At the end Bonfire says how much the case warmed and how long it took, for example `Case 30.6 C -> 35.0 C in 24:10`.
 
-The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead; give it `--minutes`, or it runs until you stop it with Ctrl-C.
+The dashboard adapts to the window: a narrow one stacks the values and the keys, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead; give it `--minutes`, or it runs until you stop it with Ctrl-C.
 
-Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
+Warming takes minutes: on an M3 Pro on battery, one 8-minute run at full effort raised the case from 33.0 C to 38.5 C, more slowly towards the end. A target above what the Mac can reach keeps it at full effort until the time is up.
 
 ## Before you use it
 

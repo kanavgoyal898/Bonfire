@@ -6,8 +6,9 @@ import Testing
 private let deadline = 15.0
 /// Below the fake case temperature, so the workers stay idle.
 private let noHeat = ["--target", "0"]
-/// Enter twice, to keep both values in the start menu.
-private let keepValues = "\n\n"
+/// Enter starts the session with the values on the setup screen.
+private let keepValues = "\n"
+private let setupKeys = "enter to start"
 /// The start of the summary with the fake case temperature.
 private let warmed = "Case 40.0 C -> 40.0 C in 0:0"
 private let enterScreen = "\u{1B}[?1049h"
@@ -80,7 +81,11 @@ private final class Terminal {
     var process: pid_t = 0
     try #require(posix_spawn(&process, command, &actions, &attributes, argv, envp) == 0)
     self.process = process
-    type(answers)
+    // The program drops what is typed before its screen is ready.
+    if !answers.isEmpty {
+      try wait(for: setupKeys)
+      type(answers)
+    }
   }
 
   deinit {
@@ -216,76 +221,82 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   #expect(screen.output.contains("38;5;") == !noColor)
 }
 
-@Test func theMenuShowsTheGivenOptionsEvenWhenErrorsGoElsewhere() throws {
+@Test func theSetupShowsTheGivenOptionsEvenWhenErrorsGoElsewhere() throws {
   let screen = try Terminal(["--minutes", "0.02"], errorsTo: "/dev/null")
   #expect(try screen.waitForExit() == 0)
-  #expect(screen.output.contains("Target in C [0]: "))
-  #expect(screen.output.contains("Minutes [0.02]: "))
+  #expect(screen.output.contains("[0 C]"))
+  #expect(screen.output.contains("0.02 min"))
 }
 
-@Test func theMenuSaysHowWarmTheCaseIs() throws {
-  let screen = try Terminal(answers: Array("q\n".utf8))
-  #expect(try screen.waitForExit() == 0)
-  #expect(screen.output.contains("The case is at 40.0 C now."))
+@Test(arguments: [
+  ("0", "Already that warm  ·  heats only below 0 C"), ("50", "Ready to heat"),
+])
+func theSetupShowsHowWarmTheMacIsWithoutHeatingIt(target: String, words: String) throws {
+  let screen = try Terminal(["--target", target], answers: [])
+  try screen.wait(for: setupKeys)
+  #expect(screen.output.contains("40.0 C") && screen.output.contains(words))
+  #expect(!screen.output.contains("q to stop"))
 }
 
-@Test(arguments: [("40", true), ("39.5", true), ("40.5", false), ("inf", false)])
-func theMenuExplainsATargetThatIsAlreadyReached(target: String, explained: Bool) throws {
-  let screen = try Terminal(answers: Array("\(target)\nq\n".utf8))
-  #expect(try screen.waitForExit() == 0)
-  let note = "The case is already that warm. Bonfire heats only when it cools below \(target) C."
-  #expect(screen.output.contains(note) == explained)
-}
-
-@Test func aFailedReadingInTheMenuIsAnError() throws {
+@Test func aFailedReadingInTheSetupIsAnError() throws {
   let screen = try Terminal(answers: [], environment: ["FAKE_READINGS": "0"])
   #expect(try screen.waitForExit() == 1)
-  #expect(screen.output.contains("bonfire: cannot start: the temperature could not be read."))
+  screen.expectRestored()
+  #expect(
+    screen.afterTheDashboard.contains(
+      "bonfire: cannot start: the temperature could not be read."))
 }
-
-private let nothingToDo = "Nothing to do: Bonfire heats only when the time is more than 0 minutes."
 
 @Test(arguments: ["0", "-5"]) func aTimeWithoutMinutesIsExplained(minutes: String) throws {
-  let screen = try Terminal(answers: Array("\n\(minutes)\n".utf8))
+  let screen = try Terminal(answers: Array("\t\(minutes)\n\n".utf8))
+  try screen.wait(for: "Nothing to do  ·  set more than 0 minutes")
+  screen.type("q")
   #expect(try screen.waitForExit() == 0)
-  #expect(screen.output.contains(nothingToDo))
-  #expect(!screen.output.contains(enterScreen))
+  #expect(!screen.output.contains("q to stop"))
   let piped = try runPiped(noHeat + ["--minutes", minutes])
-  #expect(piped.code == 0 && piped.output == nothingToDo + "\n")
+  #expect(piped.code == 0)
+  #expect(
+    piped.output
+      == "Nothing to do: Bonfire heats only when the time is more than 0 minutes.\n")
 }
 
-@Test func answersInTheMenuReplaceTheOptions() throws {
-  let screen = try Terminal(["--minutes", "inf"], answers: Array("-5\n 0.02 \n".utf8))
+@Test func valuesFromTheSetupReplaceTheOptions() throws {
+  let screen = try Terminal(["--minutes", "inf"], answers: Array("-5\n0.02\n\n".utf8))
   #expect(try screen.waitForExit() == 0)
   #expect(screen.output.contains("target -5 C"))
   #expect(screen.output.contains("Time is up."))
+  screen.expectRestored()
 }
 
-@Test(arguments: [Array("hot".utf8), Array("nan".utf8), Array("35 C".utf8), [0xE9]])
-func theMenuAsksAgainAfterABadAnswer(answer: [UInt8]) throws {
-  let screen = try Terminal(answers: answer + Array("\n-5\n0.02\n".utf8))
+@Test func aBadValueInTheSetupCanBeCorrected() throws {
+  let screen = try Terminal(answers: Array("1-2\n".utf8))
+  try screen.wait(for: "'1-2' is not a number  ·  type a number or inf")
+  screen.type("\u{7F}\u{7F}\u{7F}-5\n0.02\n\n")
   #expect(try screen.waitForExit() == 0)
-  #expect(screen.output.contains("is not a number. Type a number, inf or q."))
-  #expect(screen.output.components(separatedBy: "Target in C [0]: ").count == 3)
   #expect(screen.output.contains("target -5 C"))
 }
 
-@Test(arguments: ["q\n", "\nQ\n", "\u{3}", "\u{4}"])
-func leavingTheMenuNeverStartsASession(answers: String) throws {
-  let screen = try Terminal(answers: [])
-  try screen.wait(for: "Target in C [0]: ")
-  screen.type(answers)
+@Test(arguments: ["q", "\tQ", "\u{3}", "\u{4}"])
+func leavingTheSetupNeverStartsASession(keys: String) throws {
+  let screen = try Terminal(answers: Array(keys.utf8))
   #expect(try screen.waitForExit() == 0)
-  #expect(screen.output.contains("Stopped."))
-  #expect(!screen.output.contains(enterScreen))
+  screen.expectRestored()
+  #expect(screen.afterTheDashboard.contains("Stopped."))
+  #expect(!screen.output.contains("q to stop"))
 }
 
-@Test func theMenuCanBeTerminated() throws {
+@Test func theSetupCanBeTerminated() throws {
   let screen = try Terminal(answers: [])
-  try screen.wait(for: "Target in C [0]: ")
+  try screen.wait(for: setupKeys)
   screen.send(SIGTERM)
   #expect(try screen.waitForExit() == 128 + SIGTERM)
-  #expect(!screen.output.contains(enterScreen))
+  screen.expectRestored()
+}
+
+@Test func theDashboardShowsTheMatricesAndTheBattery() throws {
+  let screen = try Terminal(["--minutes", "0.02"])
+  #expect(try screen.waitForExit() == 0)
+  #expect(screen.output.contains("CPU 1024 × 1024  ·  GPU 4096 × 4096  ·  on battery, 45%"))
 }
 
 private func runPiped(_ arguments: [String], interruptAfterFirstLine: Bool = false) throws

@@ -20,7 +20,12 @@ let warm = Machine(
     }
   },
   pressure: { 0 },
-  workers: { [{ { true } }] }
+  battery: { 45 },
+  workers: { sizes in
+    sizes.setProcessor(1024, worker: 0)
+    sizes.setGraphics(4096)
+    return [{ { true } }]
+  }
 )
 // Ctrl-C reaches a program only from its own terminal, and the tests start it without one.
 _ = ioctl(STDIN_FILENO, UInt(TIOCSCTTY), 0)

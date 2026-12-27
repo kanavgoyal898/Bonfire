@@ -1,4 +1,4 @@
-// Everything that talks to the terminal: signals, keys, the start menu and the dashboard.
+// Everything that talks to the terminal: signals, keys, the setup and the dashboard.
 
 import Foundation
 
@@ -59,36 +59,6 @@ func show(_ text: String) {
 /// The user left before or during a session, or something terminated the program.
 struct Left: Error { let signal: Int32? }
 
-/// Ask for a number until the answer is one. An empty answer keeps the value.
-private func ask(_ question: String, _ value: Double) throws(Left) -> Double {
-  while true {
-    show("\(question) [\(short(value))]: ")
-    let event = waitForEvent(keys: true)
-    guard case .input(let line) = event else {
-      throw Left(signal: event == .signal(SIGTERM) ? SIGTERM : nil)
-    }
-    let answer = String(decoding: line, as: UTF8.self)
-      .trimmingCharacters(in: .whitespacesAndNewlines)
-    if answer.isEmpty { return value }
-    if answer.lowercased() == "q" { throw Left(signal: nil) }
-    do { return try number(answer) } catch {
-      print("\(error.message). Type a number, inf or q.")
-    }
-  }
-}
-
-/// Let the user change the options before the heating starts.
-func menu(_ options: Options, case caseC: Double) throws(Left) -> Options {
-  print("Bonfire: Enter keeps the value in brackets, inf means no limit, q quits.")
-  print("The case is at \(fixed(caseC)) C now.")
-  let target = try ask("Target in C", options.target)
-  if target <= caseC {
-    print(
-      "The case is already that warm. Bonfire heats only when it cools below \(short(target)) C.")
-  }
-  return Options(target: target, minutes: try ask("Minutes", options.minutes))
-}
-
 /// Turns a special key off: _POSIX_VDISABLE, which Swift cannot import.
 private let noKey: UInt8 = 0xFF
 
@@ -98,6 +68,7 @@ final class Dashboard {
   private let colored = ProcessInfo.processInfo.environment["NO_COLOR"] == nil
   private var history: [Double] = []
   private var settings = termios()
+  private var isOpen = true
 
   init() {
     tcgetattr(STDIN_FILENO, &settings)
@@ -120,6 +91,8 @@ final class Dashboard {
   }
 
   func close() {
+    guard isOpen else { return }
+    isOpen = false
     BonfireCore.show("\u{1B}[?1006l\u{1B}[?1000l\u{1B}[?25h\u{1B}[?1049l")
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &settings)
   }
@@ -127,11 +100,46 @@ final class Dashboard {
   /// Add a value to the graph. Its values are one tick apart, so a redraw must not add one.
   func record(_ caseC: Double) { history.append(caseC) }
 
-  func show(_ status: Status, target: Double) {
+  func show(_ status: Status, target: Double, details: [String]) {
+    draw {
+      render(
+        status, target: target, history: history, details: details, width: $0, height: $1)
+    }
+  }
+
+  /// Let the user choose the options before the heating starts.
+  func setUp(_ options: Options, read: () throws -> Reading, battery: () -> Int?) throws -> Options
+  {
+    var setup = Setup(options)
+    var keyReader = KeyReader()
+    while true {
+      guard let reading = try? read() else {
+        throw SensorError("the temperature could not be read")
+      }
+      draw {
+        render(
+          setup, reading, details: details(sizes: nil, battery: battery()), width: $0, height: $1)
+      }
+      switch waitForEvent(seconds: Dashboard.tick, keys: true) {
+      case .timeout: break
+      case .input(let bytes):
+        for key in keyReader.keys(in: bytes) {
+          switch setup.press(key, case: reading.case) {
+          case .start: return setup.options
+          case .quit: throw Left(signal: nil)
+          case nil: break
+          }
+        }
+      case .signal(let number): throw Left(signal: number == SIGTERM ? SIGTERM : nil)
+      case .endOfInput: throw Left(signal: nil)
+      }
+    }
+  }
+
+  private func draw(_ layout: (_ width: Int, _ height: Int) -> [Line]) {
     var size = winsize()
     _ = ioctl(STDOUT_FILENO, TIOCGWINSZ, &size)
-    let lines = render(
-      status, target: target, history: history, width: Int(size.ws_col), height: Int(size.ws_row))
+    let lines = layout(Int(size.ws_col), Int(size.ws_row))
     // Clearing comes before the text: after a full line it would erase the last character.
     let text = lines.map { line in
       "\u{1B}[K" + (colored ? paint(line) : line.map(\.text).joined())

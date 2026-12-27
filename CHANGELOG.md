@@ -15,12 +15,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - The arrow keys change the target and the time of a running session, and `r` goes back to the values it started with. (#16)
 - The menu shows the current case temperature and says when the target is already reached. A time of 0 minutes or less is explained instead of ending with `Time is up.` (#17)
 - A line on the graph marks the target, and the graph stretches to include it. (#18, #19)
+- The dashboard shows how much the case has warmed and about how long the target will take, or that the case has levelled off. (#23)
+- The dashboard shows the matrix sizes on the CPU and the GPU, and the battery's charge when the Mac is not on a charger. (#23)
 
 ### Changed
 
 - **Breaking:** without options, `bonfire` now heats at full effort until you stop it, instead of towards 35 C for 30 minutes. Use `--target 35 --minutes 30` for the old behavior. (#4)
 - **Breaking:** Bonfire is now a Swift program. It needs Xcode instead of `uv`, starts with `swift run -c release bonfire`, and heats with random numbers. Options must be written in full, such as `--target`. (#11)
 - The CPU and the GPU now both heat with A x B + C on square random matrices, which grow from 1 x 1 to the largest size that the Mac keeps up with. (#22)
+- A setup screen in the style of the dashboard replaces the two questions of the start menu. Set the target and the time with the arrow keys or by typing, and press Enter to start. (#23)
+- Narrow windows list all keys, on several lines. (#23)
 
 ### Fixed
 

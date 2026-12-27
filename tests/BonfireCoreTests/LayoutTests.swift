@@ -8,10 +8,12 @@ private let status = Status(
 
 private func screen(
   _ width: Int, _ height: Int, status: Status = status, target: Double = 35,
-  history: [Double] = [33.5, 34.04]
+  history: [Double] = [33.5, 34.04], details: [String] = []
 ) -> [String] {
-  render(status, target: target, history: history, width: width, height: height)
-    .map { $0.map(\.text).joined() }
+  render(
+    status, target: target, history: history, details: details, width: width, height: height
+  )
+  .map { $0.map(\.text).joined() }
 }
 
 private func trimmed(_ line: String) -> String { line.trimmingCharacters(in: .whitespaces) }
@@ -119,7 +121,68 @@ func theDashboardSaysWhatItIsDoing(effort: Double, text: String) {
 
 @Test func theKeysAreListedWhereThereIsRoom() {
   #expect(screen(80, 24).joined().contains("↑↓ target  ·  ←→ time  ·  r reset  ·  q to stop"))
-  #expect(screen(40, 24).map(trimmed).contains("q to stop"))
+  let narrow = screen(40, 24).map(trimmed)
+  #expect(narrow.contains("↑↓ target  ·  ←→ time") && narrow.contains("r reset  ·  q to stop"))
+}
+
+@Test func partsAreSpreadOverAsFewLinesAsFit() {
+  let parts = ["one", "two", "three", "four"]
+  #expect(wrapped(parts, room: 40) == ["one  ·  two  ·  three  ·  four"])
+  #expect(wrapped(parts, room: 20) == ["one  ·  two", "three  ·  four"])
+  #expect(wrapped(parts, room: 5) == parts)
+  #expect(wrapped(parts, room: 1) == parts)
+}
+
+@Test func detailsNameTheWorkAndTheBattery() {
+  #expect(
+    details(sizes: (1024, 4096), battery: 45) == [
+      "CPU 1024 × 1024", "GPU 4096 × 4096", "on battery, 45%",
+    ])
+  #expect(details(sizes: nil, battery: nil) == [])
+}
+
+@Test func theDetailsKeepTheirPlaceBeforeTheyAreKnown() {
+  let before = screen(80, 24)
+  let after = screen(80, 24, details: ["CPU 1 × 1"])
+  let changed = zip(before, after).filter { $0 != $1 }
+  #expect(changed.count == 1 && trimmed(changed[0].1) == "CPU 1 × 1")
+}
+
+private func setupScreen(_ width: Int, _ height: Int, _ options: Options = Options()) -> [String] {
+  render(
+    Setup(options), status.reading, details: ["on battery, 45%"], width: width, height: height
+  ).map { $0.map(\.text).joined() }
+}
+
+@Test func theSetupShowsTheChoicesAndTheKeys() {
+  let text = setupScreen(80, 24, Options(target: 36.5, minutes: 30)).joined(separator: "\n")
+  for part in [
+    "Ready to heat", "34.0 C", "[36.5 C]", "30 min", "↑↓ target", "←→ time", "on battery, 45%",
+    "type a number or inf", "enter to start  ·  q to quit",
+  ] {
+    #expect(text.contains(part))
+  }
+  #expect(setupScreen(80, 24).joined().contains("[no target]"))
+}
+
+@Test(arguments: [1, 8, 20, 40, 80, 200], [1, 3, 5, 9, 12, 24, 60])
+func theSetupAlwaysFitsTheTerminal(width: Int, height: Int) {
+  let lines = setupScreen(width, height)
+  #expect(lines.count == height)
+  #expect(lines.allSatisfy { $0.count <= width })
+}
+
+@Test func theSetupHasNoHoleOnACharger() {
+  let lines = render(Setup(Options()), status.reading, details: [], width: 80, height: 24)
+    .map { trimmed($0.map(\.text).joined()) }
+  let content = lines.joined(separator: "\n").trimmingCharacters(in: .newlines)
+  #expect(!content.contains("\n\n\n"))
+}
+
+@Test(arguments: [(80, 6), (36, 9), (30, 8)])
+func aSmallTerminalKeepsTheChoices(width: Int, height: Int) {
+  let text = setupScreen(width, height, Options(target: 36.5, minutes: 30)).joined()
+  #expect(text.contains("[36.5 C]") && text.contains("30 min") && text.contains("q to quit"))
 }
 
 @Test func theGraphShowsHowFarBackItGoes() throws {

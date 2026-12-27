@@ -6,15 +6,19 @@ import Foundation
 package struct Machine {
   let sensors: () throws(SensorError) -> () throws -> Reading
   let pressure: () -> Int
-  let workers: () -> [@Sendable () -> Work]
+  /// The charge in percent on battery, or nil on a charger.
+  let battery: () -> Int?
+  let workers: (MatrixSizes) -> [@Sendable () -> Work]
 
   package init(
     sensors: @escaping () throws(SensorError) -> () throws -> Reading,
     pressure: @escaping () -> Int,
-    workers: @escaping () -> [@Sendable () -> Work]
+    battery: @escaping () -> Int?,
+    workers: @escaping (MatrixSizes) -> [@Sendable () -> Work]
   ) {
     self.sensors = sensors
     self.pressure = pressure
+    self.battery = battery
     self.workers = workers
   }
 
@@ -22,10 +26,12 @@ package struct Machine {
     Machine(
       sensors: { () throws(SensorError) in try MacSensors().read },
       pressure: thermalPressure,
-      workers: {
-        let cores = ProcessInfo.processInfo.activeProcessorCount
-        return Array(repeating: { RandomArithmetic.worker() }, count: cores)
-          + [{ randomMatrixWorker() }]
+      battery: batteryInUse,
+      workers: { sizes in
+        let cores = 0..<ProcessInfo.processInfo.activeProcessorCount
+        return cores.map { core in
+          { RandomArithmetic.worker { sizes.setProcessor($0, worker: core) } }
+        } + [{ randomMatrixWorker { sizes.setGraphics($0) } }]
       }
     )
   }
@@ -48,15 +54,17 @@ package func bonfire(_ arguments: [String], on machine: Machine) -> Int32 {
     let read = try machine.sensors()
     catchSignals()
     let inTerminal = isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1
-    if inTerminal {
-      guard let now = try? read() else { throw SensorError("the temperature could not be read") }
-      options = try menu(options, case: now.case)
+    // One screen from the setup to the end, closed before anything else is printed.
+    let dashboard = inTerminal ? Dashboard() : nil
+    defer { dashboard?.close() }
+    if let dashboard {
+      options = try dashboard.setUp(options, read: read, battery: machine.battery)
     }
     guard options.minutes > 0 else {
       print("Nothing to do: Bonfire heats only when the time is more than 0 minutes.")
       return 0
     }
-    let stop = try heat(options, on: machine, read: read, inTerminal: inTerminal)
+    let stop = try heat(options, on: machine, read: read, dashboard: dashboard)
     switch stop {
     case .timeUp, .user: print(stop.rawValue)
     default:
@@ -72,13 +80,13 @@ package func bonfire(_ arguments: [String], on machine: Machine) -> Int32 {
     return 1
   } catch {
     if let signal = (error as? Left)?.signal { return 128 + signal }
-    print("\n\(Stop.user.rawValue)")
+    print(Stop.user.rawValue)
     return 0
   }
 }
 
 private func heat(
-  _ chosen: Options, on machine: Machine, read: () throws -> Reading, inTerminal: Bool
+  _ chosen: Options, on machine: Machine, read: () throws -> Reading, dashboard: Dashboard?
 ) throws(Left) -> Stop {
   var options = chosen
   var keyReader = KeyReader()
@@ -86,16 +94,19 @@ private func heat(
   var (first, last): (Status?, Status?)
   var seconds = 0.0
   let stop = keepingAwake {
-    let heater = Heater(workers: machine.workers())
+    let sizes = MatrixSizes()
+    let heater = Heater(workers: machine.workers(sizes))
     defer { heater.stop() }
-    let dashboard = inTerminal ? Dashboard() : nil
     defer { dashboard?.close() }
+    func details() -> [String] {
+      BonfireCore.details(sizes: sizes.now, battery: machine.battery())
+    }
     // This clock stops while the Mac sleeps, so closing the lid does not use up the time.
     let start = SuspendingClock.now
     defer { seconds = (.now - start) / .seconds(1) }
     return runSession(
       options: { options },
-      tick: inTerminal ? Dashboard.tick : plainTick,
+      tick: dashboard != nil ? Dashboard.tick : plainTick,
       read: read,
       pressure: machine.pressure,
       isHeating: { heater.isHeating },
@@ -105,13 +116,13 @@ private func heat(
         last = status
         guard let dashboard else { return show(describe(status) + "\n") }
         dashboard.record(status.reading.case)
-        dashboard.show(status, target: options.target)
+        dashboard.show(status, target: options.target, details: details())
       },
       clock: { (.now - start) / .seconds(1) },
       wait: { seconds in
         let end = SuspendingClock.now + .seconds(seconds)
         while true {
-          switch waitForEvent(seconds: (end - .now) / .seconds(1), keys: inTerminal) {
+          switch waitForEvent(seconds: (end - .now) / .seconds(1), keys: dashboard != nil) {
           case .timeout: return true
           case .input(let keys):
             let controls = keyReader.controls(in: keys)
@@ -127,7 +138,7 @@ private func heat(
               Status(
                 reading: last.reading, effort: last.effort, elapsed: elapsed,
                 secondsLeft: options.minutes * 60 - elapsed),
-              target: options.target)
+              target: options.target, details: details())
           case .signal(SIGTERM):
             terminated = true
             return false

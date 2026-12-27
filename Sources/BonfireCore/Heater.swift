@@ -62,12 +62,32 @@ struct MatrixGrowth {
   }
 }
 
+/// The sizes of the matrices that the workers multiply now, for the dashboard.
+package final class MatrixSizes: Sendable {
+  private let processor = Mutex<[Int: Int]>([:])
+  private let graphics = Atomic(0)
+
+  package init() {}
+  package func setProcessor(_ size: Int, worker: Int) { processor.withLock { $0[worker] = size } }
+  package func setGraphics(_ size: Int) { graphics.store(size, ordering: .relaxed) }
+
+  /// The size on the middle CPU core, because the cores can differ, and the size on the GPU.
+  var now: (processor: Int, graphics: Int)? {
+    let sizes = processor.withLock { $0.values.sorted() }
+    let graphics = graphics.load(ordering: .relaxed)
+    return sizes.isEmpty || graphics == 0 ? nil : (sizes[sizes.count / 2], graphics)
+  }
+}
+
 /// Work on matrices that grow to the largest size for this machine. `makeWork` returns nil for a
 /// size that the machine cannot hold. A product that fails may only be too large, so the work fails
-/// when even 1 x 1 does.
-func growingWorker(_ makeWork: @escaping (Int) -> Work?) -> Work {
+/// when even 1 x 1 does. `report` gets each new size.
+func growingWorker(report: @escaping (Int) -> Void = { _ in }, _ makeWork: @escaping (Int) -> Work?)
+  -> Work
+{
   var growth = MatrixGrowth()
   var work = makeWork(growth.size)
+  report(growth.size)
   return {
     let (size, start) = (growth.size, SuspendingClock.now)
     if work?() == true {
@@ -82,7 +102,10 @@ func growingWorker(_ makeWork: @escaping (Int) -> Work?) -> Work {
     work = nil
     while true {
       work = makeWork(growth.size)
-      if work != nil { return true }
+      if work != nil {
+        report(growth.size)
+        return true
+      }
       if growth.size == 1 { return false }
       growth.refuse()
     }
@@ -234,8 +257,8 @@ struct RandomArithmetic {
     return vDSP.sum(result.numbers)
   }
 
-  static func worker() -> Work {
-    growingWorker { size in
+  static func worker(report: @escaping (Int) -> Void) -> Work {
+    growingWorker(report: report) { size in
       var seed = SystemRandomNumberGenerator()
       let machine = ProcessInfo.processInfo
       guard
@@ -249,10 +272,12 @@ struct RandomArithmetic {
 }
 
 /// GPU work: A x B + C with square matrices of new random numbers.
-func randomMatrixWorker() -> Work {
+func randomMatrixWorker(report: @escaping (Int) -> Void) -> Work {
   guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue()
   else { return { false } }
-  return growingWorker { randomMatrixWork(size: $0, device: device, queue: queue) }
+  return growingWorker(report: report) {
+    randomMatrixWork(size: $0, device: device, queue: queue)
+  }
 }
 
 /// Returns nil when the GPU has no room for matrices of this size.

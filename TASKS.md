@@ -22,3 +22,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Global command: document how to run `bonfire` from any folder (#20)
 - [x] Uninstall: document how to remove Bonfire entirely (#21)
 - [x] Matrix work: A x B + C with square random matrices on both the CPU and the GPU, which grow from 1 x 1 to the largest size for the machine (#22)
+- [x] Richer dashboard: progress and time to the target, battery, matrix sizes, a setup screen instead of the menu, and all keys in narrow windows (#23)
