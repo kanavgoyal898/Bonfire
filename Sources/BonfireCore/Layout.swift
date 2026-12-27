@@ -42,7 +42,7 @@ private let margin = 2
 private let narrowestColumns = 36
 private let dot = "●"
 
-private func fixed(_ value: Double) -> String { String(format: "%.1f", value) }
+func fixed(_ value: Double) -> String { String(format: "%.1f", value) }
 private func percent(_ effort: Double) -> String { String(format: "%.0f%%", effort * 100) }
 /// A number in its shortest form: 35, 36.5 or inf.
 func short(_ value: Double) -> String { String(format: "%g", value) }

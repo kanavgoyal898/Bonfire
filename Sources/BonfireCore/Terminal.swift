@@ -78,9 +78,14 @@ private func ask(_ question: String, _ value: Double) throws(Left) -> Double {
 }
 
 /// Let the user change the options before the heating starts.
-func menu(_ options: Options) throws(Left) -> Options {
+func menu(_ options: Options, case caseC: Double) throws(Left) -> Options {
   print("Bonfire: Enter keeps the value in brackets, inf means no limit, q quits.")
+  print("The case is at \(fixed(caseC)) C now.")
   let target = try ask("Target in C", options.target)
+  if target <= caseC {
+    print(
+      "The case is already that warm. Bonfire heats only when it cools below \(short(target)) C.")
+  }
   return Options(target: target, minutes: try ask("Minutes", options.minutes))
 }
 

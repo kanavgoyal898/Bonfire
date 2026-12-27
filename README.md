@@ -22,13 +22,16 @@ swift run -c release bonfire --target 35 --minutes 30   # heat towards 35 C for 
 swift run -c release bonfire --minutes 60               # full effort for an hour
 ```
 
-In a terminal, each session starts with a short menu that shows the target and the time. Press Enter to keep a value, or type a new one. `inf` means no limit, and `q` quits. The heating starts after the second answer.
+In a terminal, each session starts with a short menu that shows the case temperature, the target and the time. Press Enter to keep a value, or type a new one. `inf` means no limit, and `q` quits. The heating starts after the second answer.
 
 ```
 Bonfire: Enter keeps the value in brackets, inf means no limit, q quits.
+The case is at 30.6 C now.
 Target in C [inf]: 35
 Minutes [inf]: 30
 ```
+
+The menu tells you when the case is already as warm as the target. With a time of 0 minutes or less, Bonfire says that there is nothing to do and ends.
 
 Options that you give on the command line are already filled in. There is no menu when the input or the output is a file or a pipe.
 

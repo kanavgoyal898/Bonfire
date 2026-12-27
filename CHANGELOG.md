@@ -13,6 +13,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - The dashboard says in words what Bonfire is doing, and the graph shows how far back it goes. (#14)
 - Every session ends with how much the case warmed and how long it took. (#15)
 - The arrow keys change the target and the time of a running session, and `r` goes back to the values it started with. (#16)
+- The menu shows the current case temperature and says when the target is already reached. A time of 0 minutes or less is explained instead of ending with `Time is up.` (#17)
 
 ### Changed
 

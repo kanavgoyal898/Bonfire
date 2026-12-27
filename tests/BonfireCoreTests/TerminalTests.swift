@@ -223,6 +223,37 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   #expect(screen.output.contains("Minutes [0.02]: "))
 }
 
+@Test func theMenuSaysHowWarmTheCaseIs() throws {
+  let screen = try Terminal(answers: Array("q\n".utf8))
+  #expect(try screen.waitForExit() == 0)
+  #expect(screen.output.contains("The case is at 40.0 C now."))
+}
+
+@Test(arguments: [("40", true), ("39.5", true), ("40.5", false), ("inf", false)])
+func theMenuExplainsATargetThatIsAlreadyReached(target: String, explained: Bool) throws {
+  let screen = try Terminal(answers: Array("\(target)\nq\n".utf8))
+  #expect(try screen.waitForExit() == 0)
+  let note = "The case is already that warm. Bonfire heats only when it cools below \(target) C."
+  #expect(screen.output.contains(note) == explained)
+}
+
+@Test func aFailedReadingInTheMenuIsAnError() throws {
+  let screen = try Terminal(answers: [], environment: ["FAKE_READINGS": "0"])
+  #expect(try screen.waitForExit() == 1)
+  #expect(screen.output.contains("bonfire: cannot start: the temperature could not be read."))
+}
+
+private let nothingToDo = "Nothing to do: Bonfire heats only when the time is more than 0 minutes."
+
+@Test(arguments: ["0", "-5"]) func aTimeWithoutMinutesIsExplained(minutes: String) throws {
+  let screen = try Terminal(answers: Array("\n\(minutes)\n".utf8))
+  #expect(try screen.waitForExit() == 0)
+  #expect(screen.output.contains(nothingToDo))
+  #expect(!screen.output.contains(enterScreen))
+  let piped = try runPiped(noHeat + ["--minutes", minutes])
+  #expect(piped.code == 0 && piped.output == nothingToDo + "\n")
+}
+
 @Test func answersInTheMenuReplaceTheOptions() throws {
   let screen = try Terminal(["--minutes", "inf"], answers: Array("-5\n 0.02 \n".utf8))
   #expect(try screen.waitForExit() == 0)
