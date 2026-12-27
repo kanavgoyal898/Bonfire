@@ -34,6 +34,9 @@ private let blocks = Array(" ▁▂▃▄▅▆▇█")
 private let steps = blocks.count - 1
 /// A flat line should look flat, so the graph never zooms in further than this.
 private let smallestSpanC = 1.0
+/// The graph stretches to show a target this close. A target further away would flatten it.
+private let farthestTargetC = 10.0
+private let targetLabel = Array("target ")
 private let largestGraphRows = 8
 private let smallestGraphRows = 2
 private let widestContent = 72
@@ -71,17 +74,29 @@ func summary(from first: Double, to last: Double, seconds: Double) -> String {
   "Case \(fixed(first)) C -> \(fixed(last)) C in \(formatLeft(seconds))"
 }
 
-/// Draw values as columns over the whole width, oldest on the left.
-func graph(_ values: [Double], width: Int, rows: Int) -> [String] {
+/// Draw values as columns over the whole width, oldest on the left, with a line at the target.
+func graph(_ values: [Double], width: Int, rows: Int, target: Double = .infinity) -> [String] {
   let newest = values.count - 1
   let columns = (0..<width).map { values[$0 * newest / max(1, width - 1)] }
-  let low = columns.min() ?? 0
-  let span = max((columns.max() ?? 0) - low, smallestSpanC)
-  let heights = columns.map { value in
+  var (low, high) = (columns.min() ?? 0, columns.max() ?? 0)
+  let showsTarget = target >= low - farthestTargetC && target <= high + farthestTargetC
+  if showsTarget { (low, high) = (min(low, target), max(high, target)) }
+  let span = max(high - low, smallestSpanC)
+  func height(_ value: Double) -> Int {
     max(1, Int(((value - low) / span * Double(rows * steps)).rounded(.toNearestOrEven)))
   }
+  let heights = columns.map(height)
+  let targetRow = showsTarget ? (height(target) - 1) / steps : nil
   return (0..<rows).reversed().map { row in
-    String(heights.map { blocks[min(steps, max(0, $0 - row * steps))] })
+    let line = heights.map { blocks[min(steps, max(0, $0 - row * steps))] }
+    guard row == targetRow else { return String(line) }
+    return String(
+      line.enumerated().map { column, block in
+        if column < targetLabel.count { return targetLabel[column] }
+        // The tops of the columns stay; the line runs through the rest.
+        let continues = heights[column] > (row + 1) * steps
+        return block == blocks.first || continues ? "─" : block
+      })
   }
 }
 
@@ -153,13 +168,26 @@ private func timeAxis(from elapsed: Double, range: String, room: Int) -> String 
   return start + before.dropFirst(start.count) + range + after.dropLast(end.count) + end
 }
 
-private func historyBlock(_ history: [Double], elapsed: Double, room: Int, rows: Int) -> [Line] {
-  let lines = graph(history, width: room, rows: rows)
-  let colored = zip((0..<rows).reversed(), lines).map { row, line in
-    [Span(Style.spectrum[row * (Style.spectrum.count - 1) / (rows - 1)], line)]
+/// Color the columns of a graph row; the target line keeps the terminal's own color.
+private func colored(_ row: String, _ color: String) -> Line {
+  row.reduce(into: []) { line, character in
+    // A space shows no color, so it joins the text before it.
+    let own = blocks.contains(character) ? color : Style.plain
+    let style = character == " " ? line.last?.style ?? color : own
+    let before = line.last?.style == style ? line.removeLast().text : ""
+    line.append(Span(style, before + String(character)))
+  }
+}
+
+private func historyBlock(
+  _ history: [Double], target: Double, elapsed: Double, room: Int, rows: Int
+) -> [Line] {
+  let lines = graph(history, width: room, rows: rows, target: target)
+  let columns = zip((0..<rows).reversed(), lines).map { row, line in
+    colored(line, Style.spectrum[row * (Style.spectrum.count - 1) / (rows - 1)])
   }
   let range = "\(fixed(history.min() ?? 0)) C to \(fixed(history.max() ?? 0)) C"
-  return colored + [[Span(Style.plain, timeAxis(from: elapsed, range: range, room: room))]]
+  return columns + [[Span(Style.plain, timeAxis(from: elapsed, range: range, room: room))]]
 }
 
 /// Clip a line to the width and pad it to the middle.
@@ -195,7 +223,8 @@ func render(_ status: Status, target: Double, history: [Double], width: Int, hei
   let gaps = blocks.count + 1
   let rows = min(largestGraphRows, height - used - gaps - 1)
   if rows >= smallestGraphRows {
-    blocks.insert(historyBlock(history, elapsed: status.elapsed, room: room, rows: rows), at: 2)
+    blocks.insert(
+      historyBlock(history, target: target, elapsed: status.elapsed, room: room, rows: rows), at: 2)
   }
   var lines = blocks.flatMap { used + gaps <= height ? $0 + [[]] : $0 }
   lines =

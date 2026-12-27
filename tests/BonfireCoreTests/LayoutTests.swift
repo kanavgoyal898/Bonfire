@@ -55,6 +55,32 @@ func timeLeft(seconds: Double, text: String) {
   #expect(graph(history, width: 10, rows: 1) == ["▁▁▁▁▁▁▁▁▁█"])
 }
 
+@Test func theTargetIsALineThatTheGraphClimbsTowards() {
+  #expect(
+    graph([30, 31, 32], width: 12, rows: 4, target: 34) == [
+      "target ─────", "            ", "           █", "▁▁▁▁▁▁██████",
+    ])
+}
+
+@Test func theTargetLineStaysVisibleBehindTheGraph() {
+  #expect(graph([34, 34, 34], width: 9, rows: 2, target: 32) == ["█████████", "target ──"])
+}
+
+@Test func aColumnThatReachesTheTargetKeepsItsTop() {
+  #expect(graph([30, 34], width: 9, rows: 2, target: 34) == ["target ─█", "▁▁▁▁▁▁▁▁█"])
+}
+
+@Test(arguments: [Double.infinity, -Double.infinity, 1000.0, 42.1, 19.9])
+func aTargetFarFromTheTemperaturesDoesNotFlattenTheGraph(target: Double) {
+  #expect(graph([30, 31, 32], width: 3, rows: 2, target: target) == ["  █", "▁██"])
+}
+
+@Test func theTargetLineHasTheTerminalsOwnColor() throws {
+  let lines = render(status, target: 35, history: [33, 34], width: 80, height: 24)
+  let line = try #require(lines.first { $0.contains { $0.text.contains("target ─") } })
+  #expect(line.filter { $0.text.contains("─") }.allSatisfy { $0.style == Style.plain })
+}
+
 @Test func dashboardShowsEveryValue() {
   let text = screen(80, 24).joined(separator: "\n")
   for part in [
@@ -167,7 +193,7 @@ func colorsStandOutOnLightAndDarkTerminals(style: String, background: [Double]) 
 }
 
 @Test(arguments: 16..<30) func theGraphAlwaysRunsFromVioletToRed(height: Int) {
-  let lines = render(status, target: 35, history: [33, 34], width: 80, height: height)
+  let lines = render(status, target: .infinity, history: [33, 34], width: 80, height: height)
   let colors = lines.filter { $0.count == 2 && $0[1].text.contains("█") }.map { $0[1].style }
   #expect(colors.first == Style.spectrum.last)
   #expect(colors.last == Style.spectrum.first)
