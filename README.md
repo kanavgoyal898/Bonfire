@@ -14,13 +14,24 @@ cd Bonfire
 swift build -c release
 ```
 
+To run it from any folder as `bonfire`, copy it to a folder on your `PATH`:
+
+```sh
+mkdir -p ~/.local/bin
+install .build/release/bonfire ~/.local/bin/
+```
+
+If your shell does not find `bonfire`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` and open a new terminal. To update, run `git pull`, build and copy it again. To uninstall, delete `~/.local/bin/bonfire`.
+
 ## Use
 
 ```sh
-swift run -c release bonfire                            # full effort until you press q
-swift run -c release bonfire --target 35 --minutes 30   # heat towards 35 C for 30 minutes
-swift run -c release bonfire --minutes 60               # full effort for an hour
+bonfire                            # full effort until you press q
+bonfire --target 35 --minutes 30   # heat towards 35 C for 30 minutes
+bonfire --minutes 60               # full effort for an hour
 ```
+
+Without the copy, use `swift run -c release bonfire` in the project folder instead.
 
 In a terminal, each session starts with a short menu that shows the case temperature, the target and the time. Press Enter to keep a value, or type a new one. `inf` means no limit, and `q` quits. The heating starts after the second answer.
 

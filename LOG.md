@@ -115,3 +115,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: the graph marks every target, not only one within 10 C of the temperatures shown. The user chose this over a line at the edge of the graph. 95 tests pass.
 - Learned: the line that vanished above 44 C, with the case at about 34 C, looked like a limit on the target.
 - Failed: nothing. Known cost: a target far away makes the curve flatter. Not tested: a long real session.
+
+## 2026-12-27: Global command (#20)
+
+- Done: the README says how to install `bonfire` as a command. The release build is one file of about 200 KB that needs only macOS libraries, so a copy in `~/.local/bin` is enough. Checked from a fresh login shell and in a session of about 10 seconds with the real sensors.
+- Learned: nothing new.
+- Failed: nothing. Not tested: a Mac where `~/.local/bin` is not on the `PATH`.
