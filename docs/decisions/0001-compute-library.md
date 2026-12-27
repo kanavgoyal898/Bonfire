@@ -1,7 +1,7 @@
 # 0001: MLX for GPU heat, plain Python for CPU heat
 
 - Date: 2026-12-26
-- Status: Accepted
+- Status: Superseded by 0002
 - PR: #2
 
 ## Context
