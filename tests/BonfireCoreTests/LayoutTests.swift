@@ -64,7 +64,10 @@ func timeLeft(seconds: Double, text: String) {
 
 @Test func theTargetLineStaysVisibleBehindTheGraph() {
   #expect(graph([34, 34, 34], width: 9, rows: 2, target: 32) == ["█████████", "target ──"])
-  #expect(graph([30, 34], width: 9, rows: 2, target: 34) == ["target ──", "▁▁▁▁▁▁▁▁█"])
+}
+
+@Test func aColumnThatReachesTheTargetKeepsItsTop() {
+  #expect(graph([30, 34], width: 9, rows: 2, target: 34) == ["target ─█", "▁▁▁▁▁▁▁▁█"])
 }
 
 @Test(arguments: [Double.infinity, -Double.infinity, 1000.0, 42.1, 19.9])

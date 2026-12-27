@@ -94,7 +94,8 @@ func graph(_ values: [Double], width: Int, rows: Int, target: Double = .infinity
       line.enumerated().map { column, block in
         if column < targetLabel.count { return targetLabel[column] }
         // The tops of the columns stay; the line runs through the rest.
-        return block == blocks.first || block == blocks.last ? "─" : block
+        let continues = heights[column] > (row + 1) * steps
+        return block == blocks.first || continues ? "─" : block
       })
   }
 }
