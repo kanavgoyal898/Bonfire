@@ -70,6 +70,13 @@ func effortEasesOffOverTheLastDegree(caseC: Double, target: Double, expected: Do
   #expect(mac.reports.count == 60)
 }
 
+@Test func reportsTheTimeSinceTheStart() {
+  let mac = FakeMac()
+  mac.now = 100
+  _ = mac.run(minutes: 0.25)
+  #expect(mac.reports.map(\.elapsed) == [0, 5, 10])
+}
+
 @Test func neverWaitsPastTheEnd() {
   let mac = FakeMac()
   _ = mac.run(minutes: 0.05)

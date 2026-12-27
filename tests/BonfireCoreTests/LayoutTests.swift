@@ -4,7 +4,7 @@ import Testing
 @testable import BonfireCore
 
 private let status = Status(
-  reading: Reading(case: 34.04, chip: 71.26), effort: 0.5, secondsLeft: 90)
+  reading: Reading(case: 34.04, chip: 71.26), effort: 0.5, elapsed: 125, secondsLeft: 90)
 
 private func screen(
   _ width: Int, _ height: Int, status: Status = status, target: Double = 35,
@@ -57,9 +57,27 @@ func timeLeft(seconds: Double, text: String) {
 }
 
 @Test func withoutLimitsTheHeaderSaysSo() {
-  let endless = Status(reading: status.reading, effort: 1, secondsLeft: .infinity)
+  let endless = Status(reading: status.reading, effort: 1, elapsed: 0, secondsLeft: .infinity)
   let text = screen(80, 24, status: endless, target: .infinity).joined(separator: "\n")
   #expect(text.contains("no target  ·  no time limit"))
+}
+
+@Test(arguments: [
+  (1.0, "Heating at full effort"), (0.99, "Easing off near the target"),
+  (0.01, "Easing off near the target"), (0, "Warm enough, holding"),
+])
+func theDashboardSaysWhatItIsDoing(effort: Double, text: String) {
+  let now = Status(reading: status.reading, effort: effort, elapsed: 0, secondsLeft: 90)
+  for (width, height) in [(80, 24), (30, 12), (60, 8)] {
+    #expect(screen(width, height, status: now).map(trimmed).contains(text))
+  }
+}
+
+@Test func theGraphShowsHowFarBackItGoes() throws {
+  let wide = try #require(screen(80, 24).first { $0.contains("33.5 C to 34.0 C") })
+  #expect(trimmed(wide).hasPrefix("2:05 ago ") && trimmed(wide).hasSuffix(" now"))
+  // Without room for the time, the temperatures stay.
+  #expect(screen(24, 24).map(trimmed).contains("33.5 C to 34.0 C"))
 }
 
 @Test(arguments: [1, 8, 20, 40, 80, 200], [1, 3, 5, 9, 12, 24, 60])
@@ -98,6 +116,12 @@ func dashboardAlwaysFitsTheTerminal(width: Int, height: Int) {
   let text = screen(60, 7).joined()
   #expect(text.contains("34.0 C") && text.contains("q to stop"))
   #expect(!text.contains("▁"))
+}
+
+@Test(arguments: [(80, 4), (24, 5)])
+func aVeryShortTerminalKeepsTheTemperatureRatherThanTheActivity(width: Int, height: Int) {
+  let text = screen(width, height).joined()
+  #expect(text.contains("34.0 C") && !text.contains("Easing off"))
 }
 
 @Test(arguments: 1..<30) func theWayOutIsAlwaysVisible(height: Int) {

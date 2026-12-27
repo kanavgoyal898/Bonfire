@@ -78,13 +78,22 @@ func graph(_ values: [Double], width: Int, rows: Int) -> [String] {
   }
 }
 
+/// What Bonfire is doing now, in words.
+private func activity(_ effort: Double) -> String {
+  if effort >= 1 { return "Heating at full effort" }
+  return effort > 0 ? "Easing off near the target" : "Warm enough, holding"
+}
+
+private let activityRow = 1
+
 private func header(_ status: Status, target: Double, room: Int) -> [Line] {
   let goal = target == .infinity ? "no target" : "target \(short(target)) C"
   let time = formatLeft(status.secondsLeft)
   let left = time == noLimit ? "no time limit" : "\(time) left"
   let together = "\(goal)  ·  \(left)"
   let details = together.count <= room ? [together] : [goal, left]
-  return [[Span(Style.bold, "Bonfire")]] + details.map { [Span(Style.plain, $0)] }
+  return [[Span(Style.bold, "Bonfire")]]
+    + ([activity(status.effort)] + details).map { [Span(Style.plain, $0)] }
 }
 
 private func centered(_ text: String, _ width: Int) -> (before: String, after: String) {
@@ -129,13 +138,21 @@ private func bar(_ effort: Double, room: Int) -> [Line] {
   ]
 }
 
-private func historyBlock(_ history: [Double], room: Int, rows: Int) -> [Line] {
+/// The ends of the graph in time, around the range, or only the range where there is no room.
+private func timeAxis(from elapsed: Double, range: String, room: Int) -> String {
+  let (start, end) = ("\(formatLeft(elapsed)) ago", "now")
+  let (before, after) = centered(range, room)
+  guard before.count > start.count, after.count > end.count else { return range }
+  return start + before.dropFirst(start.count) + range + after.dropLast(end.count) + end
+}
+
+private func historyBlock(_ history: [Double], elapsed: Double, room: Int, rows: Int) -> [Line] {
   let lines = graph(history, width: room, rows: rows)
   let colored = zip((0..<rows).reversed(), lines).map { row, line in
     [Span(Style.spectrum[row * (Style.spectrum.count - 1) / (rows - 1)], line)]
   }
-  let caption = "\(fixed(history.min() ?? 0)) C to \(fixed(history.max() ?? 0)) C"
-  return colored + [[Span(Style.plain, caption)]]
+  let range = "\(fixed(history.min() ?? 0)) C to \(fixed(history.max() ?? 0)) C"
+  return colored + [[Span(Style.plain, timeAxis(from: elapsed, range: range, room: room))]]
 }
 
 /// Clip a line to the width and pad it to the middle.
@@ -159,11 +176,16 @@ func render(_ status: Status, target: Double, history: [Double], width: Int, hei
     values(status, room: room),
     bar(status.effort, room: room),
   ]
-  let used = blocks.map(\.count).reduce(0, +) + 1
+  var used = blocks.map(\.count).reduce(0, +) + 1
+  if used > height {
+    // The numbers matter more than the words for what Bonfire is doing.
+    blocks[0].remove(at: activityRow)
+    used -= 1
+  }
   let gaps = blocks.count + 1
   let rows = min(largestGraphRows, height - used - gaps - 1)
   if rows >= smallestGraphRows {
-    blocks.insert(historyBlock(history, room: room, rows: rows), at: 2)
+    blocks.insert(historyBlock(history, elapsed: status.elapsed, room: room, rows: rows), at: 2)
   }
   var lines = blocks.flatMap { used + gaps <= height ? $0 + [[]] : $0 }
   lines = lines.prefix(max(0, height - 1)) + [[Span(Style.plain, "q to stop")]]

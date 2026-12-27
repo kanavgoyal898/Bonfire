@@ -10,6 +10,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - A live dashboard in the terminal, centered, with a violet-to-red spectrum that works on light and dark terminals: case and chip temperature, effort, time left and a graph of the case temperature. Press `q` to stop. Piped output keeps the plain status lines. (#3)
 - The Mac no longer goes to sleep on its own during a session. Closing the lid still puts it to sleep. (#5)
 - A menu at the start of every session in a terminal sets the target and the minutes, with the given options filled in. (#6)
+- The dashboard says in words what Bonfire is doing, and the graph shows how far back it goes. (#14)
 
 ### Changed
 

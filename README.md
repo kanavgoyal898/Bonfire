@@ -36,9 +36,10 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
 
 ```
                             Bonfire
+                     Heating at full effort
                    target 35 C  ·  24:39 left
 
-         30.6 C              72.4 C               82%
+         30.6 C              72.4 C              100%
          ● case              ● chip             ● effort
 
                                                ▂▂▂▃▄▄▄▅▆▆▆▇█▇█
@@ -49,16 +50,17 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
           ▁▃▄▆████████████████████████████████████████████████
       ▁▃▄▆████████████████████████████████████████████████████
   ▁▃▄▆████████████████████████████████████████████████████████
-                        19.0 C to 30.6 C
+  5:21 ago              19.0 C to 30.6 C                   now
 
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                            q to stop
 ```
 
+- The line under the name says what Bonfire is doing: heating at full effort, easing off near the target, or holding because the case is warm enough.
 - **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
 - **Chip** is the hottest part of the processor.
-- The graph shows the case temperature since the start, with its lowest and highest value below it.
+- The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
 
 Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead; give it `--minutes`, or it runs until you stop it with Ctrl-C.
