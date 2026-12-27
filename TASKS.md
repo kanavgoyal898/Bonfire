@@ -19,3 +19,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Friendlier menu: show the current case temperature and explain values that do nothing (#17)
 - [x] Target on the graph: a labeled line at the height of the target (#18)
 - [x] Target always on the graph: mark it however far away it is (#19)
+- [x] Global command: document how to run `bonfire` from any folder (#20)
