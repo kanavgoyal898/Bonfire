@@ -129,6 +129,8 @@ private final class Terminal {
   var afterTheDashboard: String { output.components(separatedBy: leaveScreen).last ?? "" }
 
   func expectRestored() {
+    #expect(output.components(separatedBy: "\u{1B}[?1000h").count == 2)
+    #expect(output.components(separatedBy: "\u{1B}[?1000l").count == 2)
     #expect(output.components(separatedBy: enterScreen).count == 2)
     #expect(output.components(separatedBy: leaveScreen).count == 2)
     #expect(output.contains("settings restored: true"))

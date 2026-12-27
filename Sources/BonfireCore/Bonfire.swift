@@ -74,6 +74,7 @@ private func heat(
   _ chosen: Options, on machine: Machine, read: () throws -> Reading, inTerminal: Bool
 ) throws(Left) -> Stop {
   var options = chosen
+  var keyReader = KeyReader()
   var terminated = false
   var (first, last): (Status?, Status?)
   var seconds = 0.0
@@ -109,7 +110,7 @@ private func heat(
           where !keys.contains { $0 == UInt8(ascii: "q") || $0 == UInt8(ascii: "Q") }:
             guard let dashboard, let last else { continue }
             let elapsed = (.now - start) / .seconds(1)
-            for control in controls(in: keys) {
+            for control in keyReader.controls(in: keys) {
               options = options.changed(
                 by: control, start: chosen, case: last.reading.case, elapsed: elapsed)
             }

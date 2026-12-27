@@ -68,19 +68,33 @@ func parse(_ arguments: [String]) throws(UsageError) -> Command {
 /// A key that changes the running session.
 enum Control { case warmer, cooler, longer, shorter, reset }
 
-private let arrows: [Character: Control] = [
-  "A": .warmer, "B": .cooler, "C": .longer, "D": .shorter,
+private let arrows: [UInt8: Control] = [
+  UInt8(ascii: "A"): .warmer, UInt8(ascii: "B"): .cooler,
+  UInt8(ascii: "C"): .longer, UInt8(ascii: "D"): .shorter,
 ]
 
-/// The controls among typed keys. An arrow is ESC [ A, or ESC O A in some terminal modes.
-func controls(in keys: [UInt8]) -> [Control] {
-  let text = Array(String(decoding: keys, as: UTF8.self))
-  return text.indices.compactMap { index in
-    if text[index] == "r" || text[index] == "R" { return .reset }
-    guard index >= 2, text[index - 2] == "\u{1B}", "[O".contains(text[index - 1]) else {
-      return nil
+/// Finds the controls among typed keys. An arrow is ESC [ A, or ESC O A in some terminal modes.
+/// Other special keys and the mouse send longer sequences, which can end in any letter.
+struct KeyReader {
+  private enum Place { case outside, afterEscape, inSequence }
+  /// Kept between reads, because a slow connection can deliver a sequence in parts.
+  private var place = Place.outside
+
+  mutating func controls(in keys: [UInt8]) -> [Control] { keys.compactMap { control($0) } }
+
+  private mutating func control(_ key: UInt8) -> Control? {
+    let before = place
+    place = .outside
+    switch (before, key) {
+    case (_, 0x1B): place = .afterEscape
+    case (.afterEscape, UInt8(ascii: "[")), (.afterEscape, UInt8(ascii: "O")):
+      place = .inSequence
+    case (.inSequence, 0x40...0x7E): return arrows[key]
+    case (.inSequence, _): place = .inSequence
+    case (_, UInt8(ascii: "r")), (_, UInt8(ascii: "R")): return .reset
+    default: break
     }
-    return arrows[text[index]]
+    return nil
   }
 }
 
@@ -88,6 +102,8 @@ private let targetStepC = 1.0
 private let timeStepMinutes = 5.0
 /// The time left after the first step down from no time limit.
 private let firstTimeLimitMinutes = 30.0
+/// Only q ends a session: a key that sets the time leaves at least this much.
+private let leastTimeMinutes = 1.0
 
 extension Options {
   /// The options after a key, for a session that started with `start`.
@@ -96,6 +112,7 @@ extension Options {
   {
     var new = self
     let elapsedMinutes = elapsed / 60
+    let earliestEnd = elapsedMinutes + leastTimeMinutes
     switch control {
     case .warmer: new.target += targetStepC
     case .cooler:
@@ -105,13 +122,12 @@ extension Options {
     case .shorter:
       if minutes == .infinity {
         new.minutes = elapsedMinutes + firstTimeLimitMinutes
-      } else if minutes - elapsedMinutes > timeStepMinutes {
-        // Only q ends a session; less time never does.
+      } else if minutes - timeStepMinutes >= earliestEnd {
         new.minutes -= timeStepMinutes
       }
     case .reset:
       new.target = start.target
-      if start.minutes > elapsedMinutes { new.minutes = start.minutes }
+      if start.minutes >= earliestEnd { new.minutes = start.minutes }
     }
     return new
   }

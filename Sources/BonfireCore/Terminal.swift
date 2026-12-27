@@ -109,11 +109,13 @@ final class Dashboard {
       keys[Int(VTIME)] = 0
     }
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &changed)
-    BonfireCore.show("\u{1B}[?1049h\u{1B}[?25l")
+    // Without mouse reports, many terminals turn the wheel into arrow keys, and scrolling would
+    // change the target. The reports themselves are ignored.
+    BonfireCore.show("\u{1B}[?1049h\u{1B}[?25l\u{1B}[?1000h\u{1B}[?1006h")
   }
 
   func close() {
-    BonfireCore.show("\u{1B}[?25h\u{1B}[?1049l")
+    BonfireCore.show("\u{1B}[?1006l\u{1B}[?1000l\u{1B}[?25h\u{1B}[?1049l")
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &settings)
   }
 

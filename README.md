@@ -71,7 +71,7 @@ While it runs, these keys change the session and keep the graph:
 | Right, Left | Add or take away 5 minutes. Without a time limit, Left sets one that ends in 30 minutes. |
 | `r` | Go back to the target and time that the session started with |
 
-Left never ends the session: it does nothing in the last 5 minutes. `r` keeps the current time limit if the one from the start is already over.
+Left and `r` never end the session: they change the time only if at least a minute is left afterwards. Scrolling does nothing. To select text in the dashboard, hold Fn in Terminal or Option in iTerm2.
 
 Press `q` or Ctrl-C to stop. At the end Bonfire says how much the case warmed and how long it took, for example `Case 30.6 C -> 35.0 C in 24:10`.
 

@@ -35,13 +35,30 @@ func valuesThatAreNotNumbersAreRejected(option: String, value: String) {
   #expect(try parse([option]) == .help)
 }
 
+private func controls(_ reads: String...) -> [Control] {
+  var reader = KeyReader()
+  return reads.flatMap { reader.controls(in: Array($0.utf8)) }
+}
+
 @Test func arrowKeysAndRAreControls() {
   #expect(
-    controls(in: Array("\u{1B}[A\u{1B}[B\u{1B}[C\u{1B}[D".utf8)) == [
-      .warmer, .cooler, .longer, .shorter,
-    ])
-  #expect(controls(in: Array("\u{1B}OA r R".utf8)) == [.warmer, .reset, .reset])
-  #expect(controls(in: Array("xA[B\u{1B}[Z\u{1B}[".utf8)) == [])
+    controls("\u{1B}[A\u{1B}[B\u{1B}[C\u{1B}[D") == [.warmer, .cooler, .longer, .shorter])
+  #expect(controls("\u{1B}OA r R") == [.warmer, .reset, .reset])
+  #expect(controls("xA[B\u{1B}[Z\u{1B}[") == [])
+}
+
+@Test func anArrowThatArrivesInPartsStillCounts() {
+  #expect(controls("\u{1B}", "[A\u{1B}[", "B") == [.warmer, .cooler])
+}
+
+@Test func onlyTheLetterRResets() {
+  // F3 ends in R, and with Shift too. Esc and then r is still the letter.
+  #expect(controls("\u{1B}OR\u{1B}[1;2R") == [])
+  #expect(controls("\u{1B}", "r") == [.reset])
+}
+
+@Test func theMouseWheelIsNotAControl() {
+  #expect(controls("\u{1B}[<64;10;5M\u{1B}[<65;10;5M") == [])
 }
 
 private func change(
@@ -72,6 +89,7 @@ private func change(
 
 @Test func lessTimeNeverEndsTheSessionAtOnce() {
   #expect(change(.shorter, Options(minutes: 30), elapsed: 25 * 60).minutes == 30)
+  #expect(change(.shorter, Options(minutes: 30), elapsed: 24.99 * 60).minutes == 30)
   #expect(change(.shorter, Options(minutes: 30), elapsed: 24 * 60).minutes == 25)
 }
 
@@ -80,4 +98,5 @@ private func change(
   #expect(change(.reset, now, elapsed: 60, start: start) == start)
   #expect(
     change(.reset, now, elapsed: 900, start: start) == Options(target: .infinity, minutes: 30))
+  #expect(change(.reset, now, elapsed: 599, start: start).minutes == 30)
 }
