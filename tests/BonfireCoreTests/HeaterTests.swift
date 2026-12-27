@@ -86,6 +86,38 @@ private final class Counter: Sendable {
   release.signal()
 }
 
+@Test(arguments: [0.05, 0.3, 0.6, 0.95, 1], [0.005, 0.05, 0.15])
+func restsMakeUpForLongWork(effort: Double, piece: Double) {
+  var (overrun, worked, passed) = (0.0, 0.0, 0.0)
+  for _ in 0..<1000 {
+    var busy = 0.0
+    while busy < busySeconds(effort) - overrun { busy += piece }
+    let length = max(busy, 0.1)
+    overrun = overrunSeconds(after: overrun, effort: effort, worked: busy, length: length)
+    worked += busy
+    passed += length
+  }
+  #expect(abs(worked / passed - effort) < 0.06)
+}
+
+@Test func longWorkStillKeepsToALowEffort() {
+  let runs = Atomic(0)
+  let heater = Heater(workers: [
+    {
+      {
+        runs.add(1, ordering: .relaxed)
+        Thread.sleep(forTimeInterval: 0.05)
+        return true
+      }
+    }
+  ])
+  heater.setEffort(0.1)
+  Thread.sleep(forTimeInterval: 1.5)
+  heater.stop()
+  // One run is due every 0.5 seconds. Without the longer rests there is one in every cycle.
+  #expect((1...5).contains(runs.load(ordering: .relaxed)))
+}
+
 /// SplitMix64, so that the tests always see the same random numbers.
 private struct Seeded: RandomNumberGenerator {
   var state: UInt64

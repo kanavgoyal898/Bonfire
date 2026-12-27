@@ -8,7 +8,7 @@
 
 Since 0002, the CPU multiplied and added random numbers one by one, and the GPU multiplied a random 2048 x 2048 matrix by itself. The owner wants matrix multiplication and matrix addition on both, only with square matrices, and with the highest possible power of two as their size.
 
-A size is possible here when one product fits in the control cycle of 0.1 seconds. A longer one overruns its share of the cycle, so Bonfire eases off and stops late. These are the slowest products on an M3 Pro with the CPU and the GPU both at work:
+A size is possible here when one product fits in the control cycle of 0.1 seconds. With a longer one, the workers follow a change of effort late, and the screen waits longer for the GPU. These are the slowest products on an M3 Pro with the CPU and the GPU both at work:
 
 | Size | CPU, one product per core | GPU |
 | --- | --- | --- |
@@ -50,5 +50,6 @@ Option 3, the owner's choice: 512 x 512 on every CPU core, with Apple's Accelera
 
 - The screen waits longer for the GPU. With this load, 95% of small drawing jobs were done within 14 ms, against 7 ms with the load of 0002 and 1.3 ms without a load.
 - The GPU keeps three matrices of 64 MB, and each CPU core five of 1 MB.
+- One product can be longer than a worker's share of a cycle at partial effort. The worker then rests in the next cycles until its average matches the effort. In one run each, 5% effort drew 21 W with these rests and 31 W without, where idle workers drew 11 W.
 - The sizes are fixed. On a slower Mac a product can take longer than the cycle.
 - These are short runs on one Mac, and they measure power, not the temperature of the case. Measure again before changing the load.

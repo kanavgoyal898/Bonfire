@@ -10,14 +10,21 @@ private let cycleSeconds = 0.1
 private let stopSeconds = 2.0
 /// Three of the longest waits between two checks of the control loop.
 private let effortSeconds = 15.0
-/// The largest powers of two whose products fit in one cycle, so that the effort stays exact
-/// enough: on an M3 Pro they take up to about 55 ms. Twice the size took up to 272 ms on the CPU
-/// and 371 ms on the GPU.
+/// The largest powers of two whose products fit in one cycle, so that the workers soon follow a
+/// change of effort: on an M3 Pro they take up to about 55 ms. Twice the size took up to 272 ms
+/// on the CPU and 371 ms on the GPU.
 let processorMatrixSize = 512
 private let graphicsMatrixSize = 4096
 
 /// How long a worker computes in each cycle. It sleeps for the rest.
 func busySeconds(_ effort: Double) -> Double { effort * cycleSeconds }
+
+/// How far a worker is over its share of the time. Work is not cut short, so a long piece can
+/// overrun a cycle's share, and the next cycles rest until it is made up for.
+func overrunSeconds(after before: Double, effort: Double, worked: Double, length: Double) -> Double
+{
+  max(0, before + worked - effort * length)
+}
 
 /// Does a small piece of work and returns false when it fails.
 package typealias Work = () -> Bool
@@ -67,17 +74,21 @@ final class Heater: Sendable {
   }
 
   private func heat(_ work: Work) {
+    var overrun = 0.0
     while running.load(ordering: .relaxed) {
       let start = ContinuousClock.now
-      let busy = Duration.seconds(busySeconds(currentEffort))
+      let effort = currentEffort
+      let busy = Duration.seconds(busySeconds(effort) - overrun)
       while ContinuousClock.now - start < busy {
         guard autoreleasepool(invoking: work) else {
           healthy.store(false, ordering: .relaxed)
           return
         }
       }
-      Thread.sleep(
-        until: Date(timeIntervalSinceNow: (.seconds(cycleSeconds) - (.now - start)) / .seconds(1)))
+      let worked = (ContinuousClock.now - start) / .seconds(1)
+      Thread.sleep(until: Date(timeIntervalSinceNow: cycleSeconds - worked))
+      let length = (ContinuousClock.now - start) / .seconds(1)
+      overrun = overrunSeconds(after: overrun, effort: effort, worked: worked, length: length)
     }
   }
 }
