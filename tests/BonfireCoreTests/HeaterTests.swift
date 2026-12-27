@@ -103,11 +103,29 @@ private struct Seeded: RandomNumberGenerator {
   func results(seed: UInt64) -> [Float] {
     var random = Seeded(state: seed)
     var arithmetic = RandomArithmetic(using: &random)
-    return (0..<5).map { _ in arithmetic.run() }
+    return (0..<5).map { _ in arithmetic.run().sum() }
   }
   let first = results(seed: 1)
   #expect(first.allSatisfy { $0.isFinite })
   #expect(Set(first).count > 1)
   #expect(first == results(seed: 1))
   #expect(first != results(seed: 2))
+}
+
+@Test func theProcessorWorkIsAMatrixProductPlusAMatrix() {
+  var random = Seeded(state: 1)
+  var arithmetic = RandomArithmetic(using: &random)
+  var same = arithmetic
+  let depth = 5
+  var expected = (0..<4).map { _ in same.right.next() }
+  for _ in 0..<depth {
+    let (column, row) = (same.left.next(), same.right.next())
+    for i in 0..<4 {
+      for j in 0..<16 { expected[i][j] += column[i] * row[j] }
+    }
+  }
+  let result = arithmetic.run(depth: depth)
+  for (row, wanted) in zip([result.row0, result.row1, result.row2, result.row3], expected) {
+    for j in 0..<16 { #expect(abs(row[j] - wanted[j]) < 1e-5) }
+  }
 }

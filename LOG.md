@@ -127,3 +127,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: the README has a section on how to remove Bonfire entirely. The source has no code that writes files, and a search of the library, cache and temporary folders found only files of development tools, so an uninstall command would add code for one `rm`.
 - Learned: nothing new.
 - Failed: nothing. Not tested: the steps themselves, because the command is in use on this Mac.
+
+## 2026-12-27: Matrix multiply and add (#22)
+
+- Done: the CPU and the GPU both calculate A x B + C with random matrices. With both at work, the new load drew 66.0 W and the old one 66.6 W, means of three alternating runs. A test compares the CPU result with a plain calculation; 96 tests pass. The GPU calculation was checked by hand with 64 x 64 matrices. A real session of 12 seconds worked.
+- Learned: matrices in memory drew less power than random numbers made as they are needed, probably because the random number units then have less to do.
+- Failed: no matrix version matched the old CPU load alone, 33.6 W against 40.8 W. The user chose the matrices anyway. Not tested: the case temperature in a long session.
