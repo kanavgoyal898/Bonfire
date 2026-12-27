@@ -21,7 +21,7 @@ mkdir -p ~/.local/bin
 install .build/release/bonfire ~/.local/bin/
 ```
 
-If your shell does not find `bonfire`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` and open a new terminal. To update, run `git pull`, build and copy it again. To uninstall, delete `~/.local/bin/bonfire`.
+If your shell does not find `bonfire`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` and open a new terminal. To update, run `git pull`, build and copy it again.
 
 ## Use
 
@@ -107,6 +107,16 @@ The heat also pauses when Bonfire cannot check the temperatures for 15 seconds, 
 It does **not** stop when you unplug the charger or when the battery gets hot. It drains the battery quickly, a session without `--minutes` can run it flat, and heat ages batteries faster.
 
 Bonfire keeps the Mac from going to sleep on its own during a session, also on battery. The display can still turn off while the heating goes on. Closing the lid still puts the Mac to sleep.
+
+## Uninstall
+
+Press `q` in any running session, then delete the command:
+
+```sh
+rm ~/.local/bin/bonfire
+```
+
+Then delete the `Bonfire` folder that you cloned. That is everything: Bonfire saves no settings, logs or other files, and nothing of it runs in the background. If you added the `PATH` line to `~/.zshrc` only for Bonfire, remove that too.
 
 ## Development
 
