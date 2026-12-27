@@ -41,6 +41,7 @@ The CPU makes 32 random numbers per step (xorshift) and calculates with them. Th
 ## Consequences
 
 - There is no Python, `uv` or MLX to install or update.
+- The program is about 200 KB, but building it leaves about 81 MB in `.build/`, and Xcode itself is large.
 - Sharing a ready-made program with others would need signing with a paid Apple developer account.
 - The temperature sensors still use private functions, so a macOS update can break them.
 - These are short runs on one Mac. Measure again before changing the load.
