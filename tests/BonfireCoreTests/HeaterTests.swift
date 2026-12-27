@@ -118,6 +118,51 @@ func restsMakeUpForLongWork(effort: Double, piece: Double) {
   #expect((1...5).contains(runs.load(ordering: .relaxed)))
 }
 
+/// The size a machine ends at, when a 1 x 1 product takes it this long.
+private func settledSize(secondsForOne: Double, hiccupAt slowSize: Int? = nil) -> Int {
+  var growth = MatrixGrowth()
+  var hiccups = 0
+  for _ in 0..<200 {
+    var seconds = secondsForOne * pow(Double(growth.size), 3)
+    if growth.size == slowSize && hiccups == 0 {
+      seconds = 1
+      hiccups += 1
+    }
+    growth.finished(in: seconds)
+  }
+  return growth.size
+}
+
+@Test(arguments: [(1.0, 1), (0.05, 1), (0.01, 2), (1e-9, 256), (1e-12, 4096), (1e-18, 262_144)])
+func matricesGrowAsFarAsTheMachineAllows(secondsForOne: Double, size: Int) {
+  #expect(settledSize(secondsForOne: secondsForOne) == size)
+}
+
+@Test func oneSlowProductDoesNotEndTheGrowth() {
+  #expect(settledSize(secondsForOne: 1e-9, hiccupAt: 1) == 256)
+  #expect(settledSize(secondsForOne: 1e-9, hiccupAt: 256) == 256)
+}
+
+@Test func matricesStayAtTheLastSizeThatTheMachineCanHold() {
+  var (tried, done) = ([Int](), [Int]())
+  let work = growingWorker { size in
+    tried.append(size)
+    guard size < 8 else { return nil }
+    return {
+      done.append(size)
+      return true
+    }
+  }
+  for _ in 0..<20 { #expect(work()) }
+  #expect(tried == [1, 2, 4, 8])
+  #expect(done.last == 4)
+}
+
+@Test func aWorkerThatCannotStartOrFailsSaysSo() {
+  #expect(!growingWorker { _ in nil }())
+  #expect(!growingWorker { _ in { false } }())
+}
+
 /// SplitMix64, so that the tests always see the same random numbers.
 private struct Seeded: RandomNumberGenerator {
   var state: UInt64
@@ -131,34 +176,38 @@ private struct Seeded: RandomNumberGenerator {
   }
 }
 
-@Test func theProcessorWorkFollowsItsRandomSeedAndStaysFinite() {
-  func numbers(seed: UInt64) -> [[Float]] {
+@Test func theProcessorWorkFollowsItsRandomSeedAndStaysFinite() throws {
+  func numbers(seed: UInt64) throws -> [[Float]] {
     var random = Seeded(state: seed)
-    var arithmetic = RandomArithmetic(size: 16, using: &random)
+    var arithmetic = try #require(RandomArithmetic(size: 16, using: &random))
     return (0..<5).map { _ in
       #expect(arithmetic.run().isFinite)
-      return arithmetic.a + arithmetic.b + arithmetic.c
+      return [arithmetic.a, arithmetic.b, arithmetic.c].flatMap { Array($0.numbers) }
     }
   }
-  let first = numbers(seed: 1)
+  let first = try numbers(seed: 1)
   #expect(Set(first).count == first.count)
-  #expect(first == numbers(seed: 1))
-  #expect(first != numbers(seed: 2))
+  #expect(try first == numbers(seed: 1))
+  #expect(try first != numbers(seed: 2))
 }
 
-@Test func theProcessorWorkIsASquareMatrixProductPlusAMatrix() {
-  let size = 16
+@Test(arguments: [1, 2, 4, 16])
+func theProcessorWorkIsASquareMatrixProductPlusAMatrix(size: Int) throws {
   var random = Seeded(state: 1)
-  var arithmetic = RandomArithmetic(size: size, using: &random)
+  var arithmetic = try #require(RandomArithmetic(size: size, using: &random))
   _ = arithmetic.run()
-  #expect(arithmetic.result.count == size * size)
+  let (a, b, c) = (arithmetic.a.numbers, arithmetic.b.numbers, arithmetic.c.numbers)
+  #expect(arithmetic.result.numbers.count == size * size)
+  #expect(!a.contains(0) && !b.contains(0) && !c.contains(0))
   for row in 0..<size {
     for column in 0..<size {
-      var expected = arithmetic.c[row * size + column]
-      for k in 0..<size {
-        expected += arithmetic.a[row * size + k] * arithmetic.b[k * size + column]
-      }
-      #expect(abs(arithmetic.result[row * size + column] - expected) < 1e-5)
+      var expected = c[row * size + column]
+      for k in 0..<size { expected += a[row * size + k] * b[k * size + column] }
+      #expect(abs(arithmetic.result.numbers[row * size + column] - expected) < 1e-5)
     }
   }
+}
+
+@Test func aMatrixTooLargeForTheMemoryIsRefused() {
+  #expect(Matrix(size: 1 << 28) == nil)
 }
