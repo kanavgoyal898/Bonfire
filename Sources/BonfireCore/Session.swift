@@ -27,6 +27,8 @@ enum Stop: String {
 struct Status {
   let reading: Reading
   let effort: Double
+  /// Seconds since the start.
+  let elapsed: Double
   let secondsLeft: Double
 }
 
@@ -54,16 +56,17 @@ func runSession(
   clock: () -> Double,
   wait: (Double) -> Bool
 ) -> Stop {
-  let end = clock() + minutes * 60
+  let start = clock()
   while true {
-    let left = end - clock()
+    let elapsed = clock() - start
+    let left = minutes * 60 - elapsed
     guard left > 0 else { return .timeUp }
     guard let reading = try? read() else { return .sensorsFailed }
     guard pressure() < seriousPressure else { return .thermalPressure }
     guard isHeating() else { return .heaterFailed }
     let effort = effort(case: reading.case, target: target)
     setEffort(effort)
-    report(Status(reading: reading, effort: effort, secondsLeft: left))
+    report(Status(reading: reading, effort: effort, elapsed: elapsed, secondsLeft: left))
     guard wait(min(tick, left)) else { return .user }
   }
 }
