@@ -51,7 +51,7 @@ package func bonfire(_ arguments: [String], on machine: Machine) -> Int32 {
     let stop = try heat(
       inTerminal ? try menu(options) : options, on: machine, read: read, inTerminal: inTerminal)
     switch stop {
-    case .timeUp, .user: print(stop == .user ? "\n\(stop.rawValue)" : stop.rawValue)
+    case .timeUp, .user: print(stop.rawValue)
     default:
       complain(stop.rawValue)
       return 1
@@ -74,6 +74,8 @@ private func heat(
   _ options: Options, on machine: Machine, read: () throws -> Reading, inTerminal: Bool
 ) throws(Left) -> Stop {
   var terminated = false
+  var (first, last): (Status?, Status?)
+  var seconds = 0.0
   let stop = keepingAwake {
     let heater = Heater(workers: machine.workers())
     defer { heater.stop() }
@@ -81,6 +83,7 @@ private func heat(
     defer { dashboard?.close() }
     // This clock stops while the Mac sleeps, so closing the lid does not use up the time.
     let start = SuspendingClock.now
+    defer { seconds = (.now - start) / .seconds(1) }
     return runSession(
       target: options.target,
       minutes: options.minutes,
@@ -90,6 +93,8 @@ private func heat(
       isHeating: { heater.isHeating },
       setEffort: { heater.setEffort($0) },
       report: { status in
+        first = first ?? status
+        last = status
         if let dashboard { dashboard.show(status) } else { show(describe(status) + "\n") }
       },
       clock: { (.now - start) / .seconds(1) },
@@ -109,6 +114,12 @@ private func heat(
         }
       }
     )
+  }
+  if let first, let last {
+    // The terminal shows ^C where the user pressed Ctrl-C, so start on a new line.
+    let text = summary(from: first.reading.case, to: last.reading.case, seconds: seconds)
+    // Not `print`, whose buffer would put this after the errors in a shared log.
+    show((stop == .user ? "\n" : "") + text + "\n")
   }
   if terminated { throw Left(signal: SIGTERM) }
   return stop

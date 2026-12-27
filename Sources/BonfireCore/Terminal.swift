@@ -93,7 +93,6 @@ final class Dashboard {
   private let target: Double
   private let colored = ProcessInfo.processInfo.environment["NO_COLOR"] == nil
   private var history: [Double] = []
-  private var last: Status?
   private var settings = termios()
 
   init(target: Double) {
@@ -118,11 +117,9 @@ final class Dashboard {
   func close() {
     BonfireCore.show("\u{1B}[?25h\u{1B}[?1049l")
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &settings)
-    if let last { print(describe(last)) }
   }
 
   func show(_ status: Status) {
-    last = status
     history.append(status.reading.case)
     var size = winsize()
     _ = ioctl(STDOUT_FILENO, TIOCGWINSZ, &size)

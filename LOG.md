@@ -85,3 +85,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: the dashboard says whether it heats at full effort, eases off or holds, and the graph shows how long ago it started. Checked in a pseudo-terminal at 80x24, 30x24 and 30x12 with fake sensors; 66 tests pass.
 - Learned: a target below the case temperature showed 0% and an empty bar without a reason, which looked like a fault.
 - Failed: the code review found that the new line pushed the temperatures out of a window with 4 lines. It is now the first line to go. Not tested: a real heating session, because the heat and the sensors did not change.
+
+## 2026-12-27: Useful ending (#15)
+
+- Done: every session, also a piped one, ends with how much the case warmed and how long it took. Status lines without a time limit say `no time limit` instead of `left no limit`. 69 tests pass.
+- Learned: the terminal shows `^C` in a piped session, so the summary starts on a new line after a stop by the user.
+- Failed: the first test expected an exact second and could have failed on a slow machine; it now accepts any time below ten seconds. The code review found that a log with both outputs showed the reason for a safety stop before the summary, which is fixed. Not tested: the summary after a stop for thermal pressure, which uses the same code as a failed reading.

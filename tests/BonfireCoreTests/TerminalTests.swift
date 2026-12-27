@@ -8,6 +8,8 @@ private let deadline = 15.0
 private let noHeat = ["--target", "0"]
 /// Enter twice, to keep both values in the start menu.
 private let keepValues = "\n\n"
+/// The start of the summary with the fake case temperature.
+private let warmed = "Case 40.0 C -> 40.0 C in 0:0"
 private let enterScreen = "\u{1B}[?1049h"
 private let leaveScreen = "\u{1B}[?1049l"
 
@@ -140,7 +142,7 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   screen.type("x\u{1B}[A" + key)
   #expect(try screen.waitForExit() == 0)
   screen.expectRestored()
-  #expect(screen.afterTheDashboard.contains("case  40.0 C"))
+  #expect(screen.afterTheDashboard.contains(warmed))
   #expect(screen.afterTheDashboard.contains("Stopped."))
 }
 
@@ -148,6 +150,7 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   let screen = try Terminal(["--minutes", "0.02"])
   #expect(try screen.waitForExit() == 0)
   screen.expectRestored()
+  #expect(screen.afterTheDashboard.contains(warmed))
   #expect(screen.afterTheDashboard.contains("Time is up."))
 }
 
@@ -257,14 +260,32 @@ private func runPiped(_ arguments: [String], interruptAfterFirstLine: Bool = fal
   let result = try runPiped(noHeat + ["--minutes", "0.01"])
   #expect(result.code == 0)
   #expect(result.output.hasPrefix("case  40.0 C"))
+  #expect(result.output.contains("\n\(warmed)"))
   #expect(result.output.hasSuffix("Time is up.\n"))
   #expect(!result.output.contains("\u{1B}"))
   #expect(result.errors.isEmpty)
 }
 
+@Test func aLogEndsWithTheReasonForASafetyStop() throws {
+  let process = Process()
+  process.executableURL = URL(filePath: command)
+  process.arguments = noHeat
+  process.environment = ["FAKE_READINGS": "1"]
+  process.standardInput = FileHandle.nullDevice
+  let log = Pipe()
+  (process.standardOutput, process.standardError) = (log, log)
+  try process.run()
+  let text = String(decoding: log.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+  process.waitUntilExit()
+  #expect(process.terminationStatus == 1)
+  #expect(text.contains("\n\(warmed)"))
+  #expect(text.hasSuffix("bonfire: Stopped: the temperature could not be read.\n"))
+}
+
 @Test func ctrlCStopsAPipedSession() throws {
   let result = try runPiped(noHeat, interruptAfterFirstLine: true)
   #expect(result.code == 0)
+  #expect(result.output.contains("\n\(warmed)"))
   #expect(result.output.hasSuffix("Stopped.\n"))
 }
 

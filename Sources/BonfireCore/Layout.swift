@@ -59,9 +59,16 @@ func formatLeft(_ seconds: Double) -> String {
 }
 
 func describe(_ status: Status) -> String {
-  String(
-    format: "case %5.1f C   chip %5.1f C   effort %3.0f%%   left %@",
-    status.reading.case, status.reading.chip, status.effort * 100, formatLeft(status.secondsLeft))
+  let time = formatLeft(status.secondsLeft)
+  return String(
+    format: "case %5.1f C   chip %5.1f C   effort %3.0f%%   %@",
+    status.reading.case, status.reading.chip, status.effort * 100,
+    time == noLimit ? "no time limit" : "left \(time)")
+}
+
+/// What a session achieved.
+func summary(from first: Double, to last: Double, seconds: Double) -> String {
+  "Case \(fixed(first)) C -> \(fixed(last)) C in \(formatLeft(seconds))"
 }
 
 /// Draw values as columns over the whole width, oldest on the left.

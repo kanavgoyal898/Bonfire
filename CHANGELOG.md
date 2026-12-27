@@ -11,6 +11,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - The Mac no longer goes to sleep on its own during a session. Closing the lid still puts it to sleep. (#5)
 - A menu at the start of every session in a terminal sets the target and the minutes, with the given options filled in. (#6)
 - The dashboard says in words what Bonfire is doing, and the graph shows how far back it goes. (#14)
+- Every session ends with how much the case warmed and how long it took. (#15)
 
 ### Changed
 
