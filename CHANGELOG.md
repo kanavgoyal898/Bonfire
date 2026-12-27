@@ -20,7 +20,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - **Breaking:** without options, `bonfire` now heats at full effort until you stop it, instead of towards 35 C for 30 minutes. Use `--target 35 --minutes 30` for the old behavior. (#4)
 - **Breaking:** Bonfire is now a Swift program. It needs Xcode instead of `uv`, starts with `swift run -c release bonfire`, and heats with random numbers. Options must be written in full, such as `--target`. (#11)
-- The CPU and the GPU now both heat with A x B + C on random matrices. (#22)
+- The CPU and the GPU now both heat with A x B + C on square random matrices: 512 x 512 on each CPU core and 4096 x 4096 on the GPU. (#22)
 
 ### Fixed
 

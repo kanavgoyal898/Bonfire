@@ -100,32 +100,33 @@ private struct Seeded: RandomNumberGenerator {
 }
 
 @Test func theProcessorWorkFollowsItsRandomSeedAndStaysFinite() {
-  func results(seed: UInt64) -> [Float] {
+  func numbers(seed: UInt64) -> [[Float]] {
     var random = Seeded(state: seed)
-    var arithmetic = RandomArithmetic(using: &random)
-    return (0..<5).map { _ in arithmetic.run().sum() }
-  }
-  let first = results(seed: 1)
-  #expect(first.allSatisfy { $0.isFinite })
-  #expect(Set(first).count > 1)
-  #expect(first == results(seed: 1))
-  #expect(first != results(seed: 2))
-}
-
-@Test func theProcessorWorkIsAMatrixProductPlusAMatrix() {
-  var random = Seeded(state: 1)
-  var arithmetic = RandomArithmetic(using: &random)
-  var same = arithmetic
-  let depth = 5
-  var expected = (0..<4).map { _ in same.right.next() }
-  for _ in 0..<depth {
-    let (column, row) = (same.left.next(), same.right.next())
-    for i in 0..<4 {
-      for j in 0..<16 { expected[i][j] += column[i] * row[j] }
+    var arithmetic = RandomArithmetic(size: 16, using: &random)
+    return (0..<5).map { _ in
+      #expect(arithmetic.run().isFinite)
+      return arithmetic.a + arithmetic.b + arithmetic.c
     }
   }
-  let result = arithmetic.run(depth: depth)
-  for (row, wanted) in zip([result.row0, result.row1, result.row2, result.row3], expected) {
-    for j in 0..<16 { #expect(abs(row[j] - wanted[j]) < 1e-5) }
+  let first = numbers(seed: 1)
+  #expect(Set(first).count == first.count)
+  #expect(first == numbers(seed: 1))
+  #expect(first != numbers(seed: 2))
+}
+
+@Test func theProcessorWorkIsASquareMatrixProductPlusAMatrix() {
+  let size = 16
+  var random = Seeded(state: 1)
+  var arithmetic = RandomArithmetic(size: size, using: &random)
+  _ = arithmetic.run()
+  #expect(arithmetic.result.count == size * size)
+  for row in 0..<size {
+    for column in 0..<size {
+      var expected = arithmetic.c[row * size + column]
+      for k in 0..<size {
+        expected += arithmetic.a[row * size + k] * arithmetic.b[k * size + column]
+      }
+      #expect(abs(arithmetic.result[row * size + column] - expected) < 1e-5)
+    }
   }
 }

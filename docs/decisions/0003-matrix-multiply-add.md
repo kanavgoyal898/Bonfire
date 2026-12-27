@@ -1,4 +1,4 @@
-# 0003: A x B + C on both the CPU and the GPU
+# 0003: A x B + C with square matrices on both the CPU and the GPU
 
 - Date: 2026-12-27
 - Status: Accepted
@@ -6,40 +6,49 @@
 
 ## Context
 
-Since 0002, the CPU multiplied and added random numbers one by one, and the GPU multiplied a random matrix by itself. The owner wants matrix multiplication and matrix addition on both.
+Since 0002, the CPU multiplied and added random numbers one by one, and the GPU multiplied a random 2048 x 2048 matrix by itself. The owner wants matrix multiplication and matrix addition on both, only with square matrices, and with the highest possible power of two as their size.
 
-These are alternating runs on an M3 Pro on battery, read from the `PSTR` sensor for 4 seconds after 3 seconds of settling:
+A size is possible here when one product fits in the control cycle of 0.1 seconds. A longer one overruns its share of the cycle, so Bonfire eases off and stops late. These are the slowest products on an M3 Pro with the CPU and the GPU both at work:
 
-| Load | Before | A x B + C |
+| Size | CPU, one product per core | GPU |
 | --- | --- | --- |
-| CPU alone | 41.1, 40.3, 41.0 W (mean 40.8 W) | 33.0, 33.2, 34.5 W (mean 33.6 W) |
-| CPU and GPU | 69.0, 67.6, 63.1 W (mean 66.6 W) | 66.6, 65.7, 65.7 W (mean 66.0 W) |
+| 512 | 22 to 54 ms | not measured |
+| 1024 | 96 to 272 ms | not measured |
+| 2048 | 470 ms | 11 to 17 ms |
+| 4096 | not measured | 45 to 50 ms |
+| 8192 | not measured | 371 ms |
+
+Power with both at work, in alternating runs read from the `PSTR` sensor for 4 seconds after 3 seconds of settling:
+
+| Load | Runs | Mean |
+| --- | --- | --- |
+| The load of 0002 | 73.8, 68.9, 66.1 W | 69.6 W |
+| A x B + C, 512 on the CPU and 4096 on the GPU | 74.6, 75.7, 75.4 W | 75.2 W |
 
 ## Options
 
 ### 1. Keep the load of 0002
 
-- For: about 7 W more from the CPU alone.
+- For: no work, and more power from the CPU alone: 35 W, where matrix versions drew 22 to 30 W.
 - Against: the CPU does no matrix product, and the GPU adds no separate matrix.
 
-### 2. A x B + C, with the CPU's matrices in memory
+### 2. A x B + C with a narrow result on the CPU
 
-- For: the usual way to multiply matrices, also with Apple's Accelerate.
-- Against: the least heat. In one run each, with the CPU alone, two versions with Accelerate drew 22 and 27 W and two handwritten ones 25 and 28 W, where the load of 0002 drew 35 W.
+- For: its random numbers are made as they are needed, which drew the most power of the matrix versions on the CPU alone.
+- Against: the matrices are not square.
 
-### 3. A x B + C, with the CPU's random numbers made as they are needed
+### 3. A x B + C with square matrices
 
-- For: the most heat of the matrix versions, about 30 W in an early form where the load of 0002 drew 34 W. Every number is random and used at once.
-- Against: less heat from the CPU alone than option 1.
+- For: the same kind of work on both, and the most power with both at work.
+- Against: the GPU is busy for longer at a time.
 
 ## Decision
 
-Option 3, the owner's choice. A Bonfire session always uses the CPU and the GPU together, and there the difference is within the noise.
-
-On the CPU, A has 4 rows, B has 16 columns, and both are 20,000 deep. On the GPU, A, B and C are 2048 x 2048, filled with new random numbers for every product.
+Option 3, the owner's choice: 512 x 512 on every CPU core, with Apple's Accelerate, and 4096 x 4096 on the GPU. All three matrices get new random numbers for every product.
 
 ## Consequences
 
-- The CPU and the GPU do the same kind of work.
-- The GPU keeps three matrices of 16 MB instead of two.
+- The screen waits longer for the GPU. With this load, 95% of small drawing jobs were done within 14 ms, against 7 ms with the load of 0002 and 1.3 ms without a load.
+- The GPU keeps three matrices of 64 MB, and each CPU core five of 1 MB.
+- The sizes are fixed. On a slower Mac a product can take longer than the cycle.
 - These are short runs on one Mac, and they measure power, not the temperature of the case. Measure again before changing the load.

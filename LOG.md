@@ -130,6 +130,6 @@ One entry for each PR a session opens, newest at the end.
 
 ## 2026-12-27: Matrix multiply and add (#22)
 
-- Done: the CPU and the GPU both calculate A x B + C with random matrices. With both at work, the new load drew 66.0 W and the old one 66.6 W, means of three alternating runs. A test compares the CPU result with a plain calculation; 96 tests pass. The GPU calculation was checked by hand with 64 x 64 matrices. A real session of 12 seconds worked.
-- Learned: matrices in memory drew less power than random numbers made as they are needed, probably because the random number units then have less to do.
-- Failed: no matrix version matched the old CPU load alone, 33.6 W against 40.8 W. The user chose the matrices anyway. Not tested: the case temperature in a long session.
+- Done: the CPU and the GPU both calculate A x B + C with square random matrices, 512 x 512 on each CPU core and 4096 x 4096 on the GPU. With both at work, the new load drew 75.2 W and the old one 69.6 W, means of three alternating runs. A test compares the CPU result with a plain calculation; 96 tests pass. The GPU calculation was checked by hand with 64 x 64 matrices. A real session of 12 seconds worked.
+- Learned: the larger GPU matrices bring the extra power. The CPU alone draws less with matrices than with the old loop. Twice the size does not fit in the control cycle: up to 272 ms on the CPU and 371 ms on the GPU.
+- Failed: a first version with a narrow CPU result drew no more than the old load; the user then asked for square matrices. Known cost: small drawing jobs wait up to 14 ms for the GPU instead of 7 ms, for 95% of them. Not tested: the case temperature in a long session, and slower Macs.

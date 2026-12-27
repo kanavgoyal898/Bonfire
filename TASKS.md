@@ -21,4 +21,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Target always on the graph: mark it however far away it is (#19)
 - [x] Global command: document how to run `bonfire` from any folder (#20)
 - [x] Uninstall: document how to remove Bonfire entirely (#21)
-- [x] Matrix work: A x B + C with random matrices on both the CPU and the GPU (#22)
+- [x] Matrix work: A x B + C with square random matrices on both the CPU and the GPU (#22)

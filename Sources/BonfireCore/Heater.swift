@@ -1,5 +1,6 @@
 // Heat: threads that keep the CPU and the GPU busy with random numbers.
 
+import Accelerate
 import Foundation
 import Metal
 import MetalPerformanceShaders
@@ -9,9 +10,11 @@ private let cycleSeconds = 0.1
 private let stopSeconds = 2.0
 /// Three of the longest waits between two checks of the control loop.
 private let effortSeconds = 15.0
-private let randomSteps = 20_000
-/// One product takes a few milliseconds, short enough for the screen to keep drawing.
-private let matrixSize = 2048
+/// The largest powers of two whose products fit in one cycle, so that the effort stays exact
+/// enough: on an M3 Pro they take up to about 55 ms. Twice the size took up to 272 ms on the CPU
+/// and 371 ms on the GPU.
+let processorMatrixSize = 512
+private let graphicsMatrixSize = 4096
 
 /// How long a worker computes in each cycle. It sleeps for the rest.
 func busySeconds(_ effort: Double) -> Double { effort * cycleSeconds }
@@ -79,78 +82,72 @@ final class Heater: Sendable {
   }
 }
 
-/// Random number generators side by side, one for each number of a vector.
-struct RandomVector<Bits: SIMD, Values: SIMD>
-where Bits.Scalar == UInt32, Values.Scalar == Float {
-  private var random: Bits
+/// Sixteen random number generators side by side.
+private struct RandomNumbers {
+  private var random: SIMD16<UInt32>
 
   init(using seed: inout some RandomNumberGenerator) {
     random = .random(in: 1...UInt32.max, using: &seed)
   }
 
-  /// New random numbers from -0.5 to 0.5.
-  @inline(__always)
-  mutating func next() -> Values {
-    // Xorshift, a random number generator made of three shifts.
-    random ^= random &<< 13
-    random ^= random &>> 17
-    random ^= random &<< 5
-    // Any 23 random bits under this exponent are a number from 1 to 2.
-    return unsafeBitCast(random &>> 9 | 0x3F80_0000, to: Values.self) - 1.5
-  }
-}
-
-/// A matrix with 4 rows and 16 columns.
-struct SmallMatrix {
-  var row0, row1, row2, row3: SIMD16<Float>
-
-  func sum() -> Float { (row0 + row1 + row2 + row3).sum() }
-}
-
-/// CPU work: A x B + C with random matrices. A has 4 rows, B has 16 columns, and their numbers are
-/// made as they are needed: reading them from memory instead drew less power.
-struct RandomArithmetic {
-  /// Makes one column of A at a time.
-  var left: RandomVector<SIMD4<UInt32>, SIMD4<Float>>
-  /// Makes one row of B or C at a time.
-  var right: RandomVector<SIMD16<UInt32>, SIMD16<Float>>
-
-  init(using seed: inout some RandomNumberGenerator) {
-    left = RandomVector(using: &seed)
-    right = RandomVector(using: &seed)
-  }
-
-  /// The depth is the number of columns of A and of rows of B.
-  mutating func run(depth: Int = randomSteps) -> SmallMatrix {
-    var result = SmallMatrix(
-      row0: right.next(), row1: right.next(), row2: right.next(), row3: right.next())
-    for _ in 0..<depth {
-      let (column, row) = (left.next(), right.next())
-      result.row0.addProduct(row, column[0])
-      result.row1.addProduct(row, column[1])
-      result.row2.addProduct(row, column[2])
-      result.row3.addProduct(row, column[3])
+  /// Fills a matrix, whose count is a multiple of 16, with numbers from -0.5 to 0.5.
+  mutating func fill(_ matrix: inout [Float]) {
+    matrix.withUnsafeMutableBytes { bytes in
+      for offset in stride(from: 0, to: bytes.count, by: MemoryLayout<SIMD16<Float>>.size) {
+        // Xorshift, a random number generator made of three shifts.
+        random ^= random &<< 13
+        random ^= random &>> 17
+        random ^= random &<< 5
+        // Any 23 random bits under this exponent are a number from 1 to 2.
+        let fresh = unsafeBitCast(random &>> 9 | 0x3F80_0000, to: SIMD16<Float>.self)
+        bytes.storeBytes(of: fresh - 1.5, toByteOffset: offset, as: SIMD16<Float>.self)
+      }
     }
-    return result
+  }
+}
+
+/// CPU work: A x B + C with square matrices of new random numbers.
+struct RandomArithmetic {
+  private let size: Int
+  private var numbers: RandomNumbers
+  private(set) var a, b, c, product, result: [Float]
+
+  /// The size must be a multiple of 4, so that the random numbers fill each matrix exactly.
+  init(size: Int = processorMatrixSize, using seed: inout some RandomNumberGenerator) {
+    self.size = size
+    numbers = RandomNumbers(using: &seed)
+    let empty = [Float](repeating: 0, count: size * size)
+    (a, b, c, product, result) = (empty, empty, empty, empty, empty)
+  }
+
+  /// Returns the sum of the result, which is finite only when all of it is.
+  mutating func run() -> Float {
+    numbers.fill(&a)
+    numbers.fill(&b)
+    numbers.fill(&c)
+    let length = vDSP_Length(size)
+    vDSP_mmul(a, 1, b, 1, &product, 1, length, length, length)
+    vDSP.add(product, c, result: &result)
+    return vDSP.sum(result)
   }
 
   static func worker() -> Work {
     var seed = SystemRandomNumberGenerator()
     var arithmetic = RandomArithmetic(using: &seed)
-    return { arithmetic.run().sum().isFinite }
+    return { arithmetic.run().isFinite }
   }
 }
 
-/// GPU work: A x B + C with matrices of new random numbers.
+/// GPU work: A x B + C with square matrices of new random numbers.
 func randomMatrixWorker() -> Work {
-  let bytes = matrixSize * MemoryLayout<Float>.stride
+  let bytes = graphicsMatrixSize * MemoryLayout<Float>.stride
   guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
-    let left = device.makeBuffer(length: matrixSize * bytes, options: .storageModePrivate),
-    let right = device.makeBuffer(length: matrixSize * bytes, options: .storageModePrivate),
-    let sum = device.makeBuffer(length: matrixSize * bytes, options: .storageModePrivate)
+    let left = device.makeBuffer(length: graphicsMatrixSize * bytes, options: .storageModePrivate),
+    let right = device.makeBuffer(length: graphicsMatrixSize * bytes, options: .storageModePrivate),
+    let sum = device.makeBuffer(length: graphicsMatrixSize * bytes, options: .storageModePrivate)
   else { return { false } }
   let shape = MPSMatrixDescriptor(
-    rows: matrixSize, columns: matrixSize, rowBytes: bytes, dataType: .float32)
+    rows: graphicsMatrixSize, columns: graphicsMatrixSize, rowBytes: bytes, dataType: .float32)
   let a = MPSMatrix(buffer: left, descriptor: shape)
   let b = MPSMatrix(buffer: right, descriptor: shape)
   // Holds C until the result replaces it.
@@ -160,8 +157,8 @@ func randomMatrixWorker() -> Work {
     distributionDescriptor: .uniformDistributionDescriptor(withMinimum: -1, maximum: 1))
   // The result is alpha x A x B + beta x C.
   let multiplyAdd = MPSMatrixMultiplication(
-    device: device, transposeLeft: false, transposeRight: false, resultRows: matrixSize,
-    resultColumns: matrixSize, interiorColumns: matrixSize, alpha: 1, beta: 1)
+    device: device, transposeLeft: false, transposeRight: false, resultRows: graphicsMatrixSize,
+    resultColumns: graphicsMatrixSize, interiorColumns: graphicsMatrixSize, alpha: 1, beta: 1)
   return {
     guard let commands = queue.makeCommandBuffer() else { return false }
     for matrix in [a, b, c] { fill.encode(commandBuffer: commands, destinationMatrix: matrix) }
