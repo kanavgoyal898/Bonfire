@@ -106,11 +106,12 @@ private func heat(
         while true {
           switch waitForEvent(seconds: (end - .now) / .seconds(1), keys: inTerminal) {
           case .timeout: return true
-          case .input(let keys)
-          where !keys.contains { $0 == UInt8(ascii: "q") || $0 == UInt8(ascii: "Q") }:
+          case .input(let keys):
+            let controls = keyReader.controls(in: keys)
+            if controls.contains(.stop) { return false }
             guard let dashboard, let last else { continue }
             let elapsed = (.now - start) / .seconds(1)
-            for control in keyReader.controls(in: keys) {
+            for control in controls {
               options = options.changed(
                 by: control, start: chosen, case: last.reading.case, elapsed: elapsed)
             }

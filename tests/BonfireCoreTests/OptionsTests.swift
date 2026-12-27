@@ -57,6 +57,11 @@ private func controls(_ reads: String...) -> [Control] {
   #expect(controls("\u{1B}", "r") == [.reset])
 }
 
+@Test func aClickInTheOldMouseFormatIsNotAControl() {
+  // Three bytes follow: the button, the column and the row, here as letters that are also keys.
+  #expect(controls("\u{1B}[M qr", "\u{1B}[M", " Q", "Rr") == [.reset])
+}
+
 @Test func theMouseWheelIsNotAControl() {
   #expect(controls("\u{1B}[<64;10;5M\u{1B}[<65;10;5M") == [])
 }

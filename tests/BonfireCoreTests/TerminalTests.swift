@@ -148,6 +148,15 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   #expect(screen.afterTheDashboard.contains("Stopped."))
 }
 
+@Test func aClickInTheOldMouseFormatDoesNotStopTheSession() throws {
+  let screen = try Terminal(["--target", "-20"])
+  try screen.wait(for: "target -20 C")
+  screen.type("\u{1B}[M qq\u{1B}[A")
+  try screen.wait(for: "target -19 C")
+  screen.type("q")
+  #expect(try screen.waitForExit() == 0)
+}
+
 @Test func theArrowKeysChangeTheRunningSession() throws {
   let screen = try Terminal(["--target", "-20", "--minutes", "30"])
   try screen.wait(for: "target -20 C  ·  30:00 left")

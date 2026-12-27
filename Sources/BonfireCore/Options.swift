@@ -65,8 +65,8 @@ func parse(_ arguments: [String]) throws(UsageError) -> Command {
   return .run(options)
 }
 
-/// A key that changes the running session.
-enum Control { case warmer, cooler, longer, shorter, reset }
+/// A key that changes or stops the running session.
+enum Control { case warmer, cooler, longer, shorter, reset, stop }
 
 private let arrows: [UInt8: Control] = [
   UInt8(ascii: "A"): .warmer, UInt8(ascii: "B"): .cooler,
@@ -76,7 +76,10 @@ private let arrows: [UInt8: Control] = [
 /// Finds the controls among typed keys. An arrow is ESC [ A, or ESC O A in some terminal modes.
 /// Other special keys and the mouse send longer sequences, which can end in any letter.
 struct KeyReader {
-  private enum Place { case outside, afterEscape, inSequence }
+  private enum Place {
+    case outside, afterEscape, afterBracket, inSequence
+    case inClick(left: Int)
+  }
   /// Kept between reads, because a slow connection can deliver a sequence in parts.
   private var place = Place.outside
 
@@ -87,11 +90,15 @@ struct KeyReader {
     place = .outside
     switch (before, key) {
     case (_, 0x1B): place = .afterEscape
-    case (.afterEscape, UInt8(ascii: "[")), (.afterEscape, UInt8(ascii: "O")):
-      place = .inSequence
-    case (.inSequence, 0x40...0x7E): return arrows[key]
-    case (.inSequence, _): place = .inSequence
+    case (.afterEscape, UInt8(ascii: "[")): place = .afterBracket
+    case (.afterEscape, UInt8(ascii: "O")): place = .inSequence
+    // Old terminals, such as the `screen` of macOS, send a click as ESC [ M and three raw bytes.
+    case (.afterBracket, UInt8(ascii: "M")): place = .inClick(left: 3)
+    case (.inClick(let left), _): place = left > 1 ? .inClick(left: left - 1) : .outside
+    case (.afterBracket, 0x40...0x7E), (.inSequence, 0x40...0x7E): return arrows[key]
+    case (.afterBracket, _), (.inSequence, _): place = .inSequence
     case (_, UInt8(ascii: "r")), (_, UInt8(ascii: "R")): return .reset
+    case (_, UInt8(ascii: "q")), (_, UInt8(ascii: "Q")): return .stop
     default: break
     }
     return nil
@@ -128,6 +135,7 @@ extension Options {
     case .reset:
       new.target = start.target
       if start.minutes >= earliestEnd { new.minutes = start.minutes }
+    case .stop: break
     }
     return new
   }
