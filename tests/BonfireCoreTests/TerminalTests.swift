@@ -266,6 +266,22 @@ private func runPiped(_ arguments: [String], interruptAfterFirstLine: Bool = fal
   #expect(result.errors.isEmpty)
 }
 
+@Test func aLogEndsWithTheReasonForASafetyStop() throws {
+  let process = Process()
+  process.executableURL = URL(filePath: command)
+  process.arguments = noHeat
+  process.environment = ["FAKE_READINGS": "1"]
+  process.standardInput = FileHandle.nullDevice
+  let log = Pipe()
+  (process.standardOutput, process.standardError) = (log, log)
+  try process.run()
+  let text = String(decoding: log.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+  process.waitUntilExit()
+  #expect(process.terminationStatus == 1)
+  #expect(text.contains("\n\(warmed)"))
+  #expect(text.hasSuffix("bonfire: Stopped: the temperature could not be read.\n"))
+}
+
 @Test func ctrlCStopsAPipedSession() throws {
   let result = try runPiped(noHeat, interruptAfterFirstLine: true)
   #expect(result.code == 0)

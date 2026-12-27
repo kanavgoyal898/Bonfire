@@ -88,6 +88,6 @@ One entry for each PR a session opens, newest at the end.
 
 ## 2026-12-27: Useful ending (#15)
 
-- Done: every session, also a piped one, ends with how much the case warmed and how long it took. Status lines without a time limit say `no time limit` instead of `left no limit`. 68 tests pass.
+- Done: every session, also a piped one, ends with how much the case warmed and how long it took. Status lines without a time limit say `no time limit` instead of `left no limit`. 69 tests pass.
 - Learned: the terminal shows `^C` in a piped session, so the summary starts on a new line after a stop by the user.
-- Failed: the first test expected an exact second and could have failed on a slow machine; it now accepts any time below ten seconds. Not tested: the summary after a stop for thermal pressure or a failed reading, which the fake Mac cannot trigger.
+- Failed: the first test expected an exact second and could have failed on a slow machine; it now accepts any time below ten seconds. The code review found that a log with both outputs showed the reason for a safety stop before the summary, which is fixed. Not tested: the summary after a stop for thermal pressure, which uses the same code as a failed reading.

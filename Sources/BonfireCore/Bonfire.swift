@@ -117,8 +117,9 @@ private func heat(
   }
   if let first, let last {
     // The terminal shows ^C where the user pressed Ctrl-C, so start on a new line.
-    if stop == .user { print() }
-    print(summary(from: first.reading.case, to: last.reading.case, seconds: seconds))
+    let text = summary(from: first.reading.case, to: last.reading.case, seconds: seconds)
+    // Not `print`, whose buffer would put this after the errors in a shared log.
+    show((stop == .user ? "\n" : "") + text + "\n")
   }
   if terminated { throw Left(signal: SIGTERM) }
   return stop

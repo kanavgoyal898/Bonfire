@@ -7,8 +7,18 @@ func terminalSettings() -> Data? {
   return withUnsafeBytes(of: &settings) { Data($0) }
 }
 
+/// The sensors fail after this many readings, if it is set.
+var readingsLeft = ProcessInfo.processInfo.environment["FAKE_READINGS"].flatMap { Int($0) } ?? .max
+struct SensorsGone: Error {}
+
 let warm = Machine(
-  sensors: { { Reading(case: 40, chip: 60) } },
+  sensors: {
+    {
+      guard readingsLeft > 0 else { throw SensorsGone() }
+      readingsLeft -= 1
+      return Reading(case: 40, chip: 60)
+    }
+  },
   pressure: { 0 },
   workers: { [{ { true } }] }
 )
