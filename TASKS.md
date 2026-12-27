@@ -18,3 +18,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Live controls: change the target and the time with the arrow keys, without losing the graph (#16)
 - [x] Friendlier menu: show the current case temperature and explain values that do nothing (#17)
 - [x] Target on the graph: a labeled line at the height of the target (#18)
+- [x] Target always on the graph: mark it however far away it is (#19)

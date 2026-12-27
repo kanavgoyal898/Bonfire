@@ -109,3 +109,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: a labeled line marks the target on the graph, and the graph stretches to include it, so the distance left is visible. 93 tests pass.
 - Learned: a target far away would flatten the graph, so it is marked only within 10 C of the temperatures shown.
 - Failed: a test for the colors of the graph rows used a target of 35 C, which now adds empty rows above the graph; it runs without a target instead, and the line has its own color test. The code review found that a column lost its top when it reached the target exactly, which is fixed. Not tested: a long real session.
+
+## 2026-12-27: Target always on the graph (#19)
+
+- Done: the graph marks every target, not only one within 10 C of the temperatures shown. The user chose this over a line at the edge of the graph. 95 tests pass.
+- Learned: the line that vanished above 44 C, with the case at about 34 C, looked like a limit on the target.
+- Failed: nothing. Known cost: a target far away makes the curve flatter. Not tested: a long real session.

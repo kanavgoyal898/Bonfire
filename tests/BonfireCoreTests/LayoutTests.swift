@@ -70,8 +70,17 @@ func timeLeft(seconds: Double, text: String) {
   #expect(graph([30, 34], width: 9, rows: 2, target: 34) == ["target ─█", "▁▁▁▁▁▁▁▁█"])
 }
 
-@Test(arguments: [Double.infinity, -Double.infinity, 1000.0, 42.1, 19.9])
-func aTargetFarFromTheTemperaturesDoesNotFlattenTheGraph(target: Double) {
+@Test(arguments: [45.0, 100, 1e300]) func aHighTargetIsAlwaysOnTheGraph(target: Double) {
+  let lines = graph([34, 34], width: 9, rows: 4, target: target)
+  #expect(lines == ["target ──", "         ", "         ", "▁▁▁▁▁▁▁▁▁"])
+}
+
+@Test(arguments: [20.0, -50, -1e300]) func aLowTargetIsAlwaysOnTheGraph(target: Double) {
+  #expect(graph([34, 34], width: 9, rows: 2, target: target) == ["█████████", "target ──"])
+}
+
+@Test(arguments: [Double.infinity, -Double.infinity])
+func anEndlessTargetHasNoLine(target: Double) {
   #expect(graph([30, 31, 32], width: 3, rows: 2, target: target) == ["  █", "▁██"])
 }
 

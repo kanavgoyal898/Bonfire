@@ -63,7 +63,7 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
 - The line under the name says what Bonfire is doing: heating at full effort, easing off near the target, or holding because the case is warm enough.
 - **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
 - **Chip** is the hottest part of the processor.
-- The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value. A line marks the target, if it is within 10 C of the temperatures in the graph.
+- The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value. A line marks the target. The graph stretches to include it, so a target far away makes the curve flatter.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
 
 While it runs, these keys change the session and keep the graph:
