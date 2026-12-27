@@ -43,10 +43,10 @@ func effort(case caseC: Double, target: Double) -> Double {
 }
 
 /// Heat towards the target until the time is up or something forces a stop.
+/// `options` is asked at every check, because the user can change them.
 /// `wait` returns false when the user wants to stop.
 func runSession(
-  target: Double,
-  minutes: Double,
+  options: () -> Options,
   tick: Double,
   read: () throws -> Reading,
   pressure: () -> Int,
@@ -59,12 +59,13 @@ func runSession(
   let start = clock()
   while true {
     let elapsed = clock() - start
-    let left = minutes * 60 - elapsed
+    let options = options()
+    let left = options.minutes * 60 - elapsed
     guard left > 0 else { return .timeUp }
     guard let reading = try? read() else { return .sensorsFailed }
     guard pressure() < seriousPressure else { return .thermalPressure }
     guard isHeating() else { return .heaterFailed }
-    let effort = effort(case: reading.case, target: target)
+    let effort = effort(case: reading.case, target: options.target)
     setEffort(effort)
     report(Status(reading: reading, effort: effort, elapsed: elapsed, secondsLeft: left))
     guard wait(min(tick, left)) else { return .user }

@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - A menu at the start of every session in a terminal sets the target and the minutes, with the given options filled in. (#6)
 - The dashboard says in words what Bonfire is doing, and the graph shows how far back it goes. (#14)
 - Every session ends with how much the case warmed and how long it took. (#15)
+- The arrow keys change the target and the time of a running session, and `r` goes back to the values it started with. (#16)
 
 ### Changed
 

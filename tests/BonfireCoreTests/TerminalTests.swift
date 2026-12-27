@@ -129,6 +129,8 @@ private final class Terminal {
   var afterTheDashboard: String { output.components(separatedBy: leaveScreen).last ?? "" }
 
   func expectRestored() {
+    #expect(output.components(separatedBy: "\u{1B}[?1000h").count == 2)
+    #expect(output.components(separatedBy: "\u{1B}[?1000l").count == 2)
     #expect(output.components(separatedBy: enterScreen).count == 2)
     #expect(output.components(separatedBy: leaveScreen).count == 2)
     #expect(output.contains("settings restored: true"))
@@ -144,6 +146,29 @@ func aStopKeyEndsTheSessionAndRestoresTheTerminal(key: String) throws {
   screen.expectRestored()
   #expect(screen.afterTheDashboard.contains(warmed))
   #expect(screen.afterTheDashboard.contains("Stopped."))
+}
+
+@Test func aClickInTheOldMouseFormatDoesNotStopTheSession() throws {
+  let screen = try Terminal(["--target", "-20"])
+  try screen.wait(for: "target -20 C")
+  screen.type("\u{1B}[M qq\u{1B}[A")
+  try screen.wait(for: "target -19 C")
+  screen.type("q")
+  #expect(try screen.waitForExit() == 0)
+}
+
+@Test func theArrowKeysChangeTheRunningSession() throws {
+  let screen = try Terminal(["--target", "-20", "--minutes", "30"])
+  try screen.wait(for: "target -20 C  ·  30:00 left")
+  screen.type("\u{1B}[B")
+  try screen.wait(for: "target -21 C")
+  screen.type("\u{1B}[C")
+  try screen.wait(for: "target -21 C  ·  34:5")
+  screen.type("r")
+  try screen.wait(for: "target -20 C  ·  29:5")
+  screen.type("q")
+  #expect(try screen.waitForExit() == 0)
+  screen.expectRestored()
 }
 
 @Test func theTerminalIsRestoredWhenTheTimeIsUp() throws {

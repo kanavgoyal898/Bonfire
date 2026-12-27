@@ -91,3 +91,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: every session, also a piped one, ends with how much the case warmed and how long it took. Status lines without a time limit say `no time limit` instead of `left no limit`. 69 tests pass.
 - Learned: the terminal shows `^C` in a piped session, so the summary starts on a new line after a stop by the user.
 - Failed: the first test expected an exact second and could have failed on a slow machine; it now accepts any time below ten seconds. The code review found that a log with both outputs showed the reason for a safety stop before the summary, which is fixed. Not tested: the summary after a stop for thermal pressure, which uses the same code as a failed reading.
+
+## 2026-12-27: Live controls (#16)
+
+- Done: the arrow keys change the target by 1 C and the time by 5 minutes, and `r` goes back to the start values. The control loop asks for the options at every check. 84 tests pass.
+- Learned: a key only redraws the screen and reads no sensors, so holding a key down neither slows the safety checks nor bends the graph, whose values are one second apart. The effort follows at the next check, within a second.
+- Failed: a rebase stopped on a conflict in this file while later commands went on, so the work was rebuilt on a clean base. The code review found that F3 worked as `r`, that Left could end the session a moment later, that an arrow in two parts was lost, and that scrolling could raise the target, because terminals turn the wheel into arrow keys. All four are fixed with tests. A second review found that a click could stop the session in old terminals, which send its position as raw letters; that is fixed too. About 10 seconds with the real sensors and heater worked. Not tested: scrolling with a real mouse in Terminal and iTerm2, and a long real session.
