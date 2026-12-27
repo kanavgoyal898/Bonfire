@@ -20,3 +20,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Target on the graph: a labeled line at the height of the target (#18)
 - [x] Target always on the graph: mark it however far away it is (#19)
 - [x] Global command: document how to run `bonfire` from any folder (#20)
+- [x] Uninstall: document how to remove Bonfire entirely (#21)

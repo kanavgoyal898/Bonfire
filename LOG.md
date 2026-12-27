@@ -121,3 +121,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: the README says how to install `bonfire` as a command. The release build is one file of about 200 KB that needs only macOS libraries, so a copy in `~/.local/bin` is enough. Checked from a fresh login shell and in a session of about 10 seconds with the real sensors.
 - Learned: nothing new.
 - Failed: nothing. Not tested: a Mac where `~/.local/bin` is not on the `PATH`.
+
+## 2026-12-27: Uninstall (#21)
+
+- Done: the README has a section on how to remove Bonfire entirely. The source has no code that writes files, and a search of the library, cache and temporary folders found only files of development tools, so an uninstall command would add code for one `rm`.
+- Learned: nothing new.
+- Failed: nothing. Not tested: the steps themselves, because the command is in use on this Mac.
