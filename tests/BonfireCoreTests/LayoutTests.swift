@@ -118,6 +118,12 @@ func dashboardAlwaysFitsTheTerminal(width: Int, height: Int) {
   #expect(!text.contains("▁"))
 }
 
+@Test(arguments: [(80, 4), (24, 5)])
+func aVeryShortTerminalKeepsTheTemperatureRatherThanTheActivity(width: Int, height: Int) {
+  let text = screen(width, height).joined()
+  #expect(text.contains("34.0 C") && !text.contains("Easing off"))
+}
+
 @Test(arguments: 1..<30) func theWayOutIsAlwaysVisible(height: Int) {
   #expect(screen(30, height).contains { $0.contains("q to stop") })
 }

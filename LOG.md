@@ -82,6 +82,6 @@ One entry for each PR a session opens, newest at the end.
 
 ## 2026-12-27: Clear dashboard (#14)
 
-- Done: the dashboard says whether it heats at full effort, eases off or holds, and the graph shows how long ago it started. Checked in a pseudo-terminal at 80x24, 30x24 and 30x12 with fake sensors; 65 tests pass.
+- Done: the dashboard says whether it heats at full effort, eases off or holds, and the graph shows how long ago it started. Checked in a pseudo-terminal at 80x24, 30x24 and 30x12 with fake sensors; 66 tests pass.
 - Learned: a target below the case temperature showed 0% and an empty bar without a reason, which looked like a fault.
-- Failed: nothing. Not tested: a real heating session, because the heat and the sensors did not change.
+- Failed: the code review found that the new line pushed the temperatures out of a window with 4 lines. It is now the first line to go. Not tested: a real heating session, because the heat and the sensors did not change.

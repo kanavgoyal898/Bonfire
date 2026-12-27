@@ -84,6 +84,8 @@ private func activity(_ effort: Double) -> String {
   return effort > 0 ? "Easing off near the target" : "Warm enough, holding"
 }
 
+private let activityRow = 1
+
 private func header(_ status: Status, target: Double, room: Int) -> [Line] {
   let goal = target == .infinity ? "no target" : "target \(short(target)) C"
   let time = formatLeft(status.secondsLeft)
@@ -174,7 +176,12 @@ func render(_ status: Status, target: Double, history: [Double], width: Int, hei
     values(status, room: room),
     bar(status.effort, room: room),
   ]
-  let used = blocks.map(\.count).reduce(0, +) + 1
+  var used = blocks.map(\.count).reduce(0, +) + 1
+  if used > height {
+    // The numbers matter more than the words for what Bonfire is doing.
+    blocks[0].remove(at: activityRow)
+    used -= 1
+  }
   let gaps = blocks.count + 1
   let rows = min(largestGraphRows, height - used - gaps - 1)
   if rows >= smallestGraphRows {
