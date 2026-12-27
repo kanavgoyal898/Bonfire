@@ -73,3 +73,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: added the user's new introduction and campfire image to the README. The image went from 6.8 MB to 0.5 MB, because every clone downloads it.
 - Learned: nothing new.
 - Failed: nothing.
+
+## 2026-12-27: README image description (#13)
+
+- Done: the description of the README image now matches the picture, for people who use a screen reader.
+- Learned: nothing new.
+- Failed: nothing.
