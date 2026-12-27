@@ -71,22 +71,22 @@ package func bonfire(_ arguments: [String], on machine: Machine) -> Int32 {
 }
 
 private func heat(
-  _ options: Options, on machine: Machine, read: () throws -> Reading, inTerminal: Bool
+  _ chosen: Options, on machine: Machine, read: () throws -> Reading, inTerminal: Bool
 ) throws(Left) -> Stop {
+  var options = chosen
   var terminated = false
   var (first, last): (Status?, Status?)
   var seconds = 0.0
   let stop = keepingAwake {
     let heater = Heater(workers: machine.workers())
     defer { heater.stop() }
-    let dashboard = inTerminal ? Dashboard(target: options.target) : nil
+    let dashboard = inTerminal ? Dashboard() : nil
     defer { dashboard?.close() }
     // This clock stops while the Mac sleeps, so closing the lid does not use up the time.
     let start = SuspendingClock.now
     defer { seconds = (.now - start) / .seconds(1) }
     return runSession(
-      target: options.target,
-      minutes: options.minutes,
+      options: { options },
       tick: inTerminal ? Dashboard.tick : plainTick,
       read: read,
       pressure: machine.pressure,
@@ -95,7 +95,9 @@ private func heat(
       report: { status in
         first = first ?? status
         last = status
-        if let dashboard { dashboard.show(status) } else { show(describe(status) + "\n") }
+        guard let dashboard else { return show(describe(status) + "\n") }
+        dashboard.record(status.reading.case)
+        dashboard.show(status, target: options.target)
       },
       clock: { (.now - start) / .seconds(1) },
       wait: { seconds in
@@ -105,7 +107,18 @@ private func heat(
           case .timeout: return true
           case .input(let keys)
           where !keys.contains { $0 == UInt8(ascii: "q") || $0 == UInt8(ascii: "Q") }:
-            continue
+            guard let dashboard, let last else { continue }
+            let elapsed = (.now - start) / .seconds(1)
+            for control in controls(in: keys) {
+              options = options.changed(
+                by: control, start: chosen, case: last.reading.case, elapsed: elapsed)
+            }
+            // The effort follows at the next check, within a second.
+            dashboard.show(
+              Status(
+                reading: last.reading, effort: last.effort, elapsed: elapsed,
+                secondsLeft: options.minutes * 60 - elapsed),
+              target: options.target)
           case .signal(SIGTERM):
             terminated = true
             return false

@@ -90,13 +90,11 @@ private let noKey: UInt8 = 0xFF
 /// The live view. The terminal is put back by `close`.
 final class Dashboard {
   static let tick = 1.0
-  private let target: Double
   private let colored = ProcessInfo.processInfo.environment["NO_COLOR"] == nil
   private var history: [Double] = []
   private var settings = termios()
 
-  init(target: Double) {
-    self.target = target
+  init() {
     tcgetattr(STDIN_FILENO, &settings)
     var changed = settings
     changed.c_lflag &= ~tcflag_t(ECHO | ICANON)
@@ -119,8 +117,10 @@ final class Dashboard {
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &settings)
   }
 
-  func show(_ status: Status) {
-    history.append(status.reading.case)
+  /// Add a value to the graph. Its values are one tick apart, so a redraw must not add one.
+  func record(_ caseC: Double) { history.append(caseC) }
+
+  func show(_ status: Status, target: Double) {
     var size = winsize()
     _ = ioctl(STDOUT_FILENO, TIOCGWINSZ, &size)
     let lines = render(

@@ -9,6 +9,8 @@ private final class FakeMac {
   var failsAt = Double.infinity
   var userStopsAt = Double.infinity
   var now = 0.0
+  /// New options, and the time from which they hold.
+  var change: (at: Double, to: Options)?
   var efforts: [Double] = []
   var reports: [Status] = []
 
@@ -23,8 +25,10 @@ private final class FakeMac {
 
   func run(target: Double = 35, minutes: Double = 1, tick: Double = 5) -> Stop {
     runSession(
-      target: target,
-      minutes: minutes,
+      options: {
+        if let change = self.change, self.now >= change.at { return change.to }
+        return Options(target: target, minutes: minutes)
+      },
       tick: tick,
       read: {
         guard let value = self.next(&self.cases) else { throw SensorError("gone") }
@@ -123,6 +127,14 @@ func effortEasesOffOverTheLastDegree(caseC: Double, target: Double, expected: Do
   let mac = FakeMac()
   mac.failsAt = 10
   #expect(mac.run() == .heaterFailed)
+}
+
+@Test func aChangeOfTheOptionsAppliesFromTheNextCheck() {
+  let mac = FakeMac()
+  mac.change = (at: 10, to: Options(target: 20, minutes: 0.5))
+  #expect(mac.run(target: 35, minutes: 10) == .timeUp)
+  #expect(mac.efforts == [1, 1, 0, 0, 0, 0])
+  #expect(mac.reports.map(\.secondsLeft) == [600, 595, 20, 15, 10, 5])
 }
 
 @Test func stopsWhenTheUserAsks() {

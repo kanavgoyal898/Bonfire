@@ -15,5 +15,5 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Switch to Swift: remove Python, update the docs and record the decision in `docs/decisions/` (#11)
 - [x] Clear dashboard: a line that says what Bonfire is doing, and the time span under the graph (#14)
 - [x] Useful ending: how much the case warmed and how long it took, instead of the last reading (#15)
-- [ ] Live controls: change the target and the time with the arrow keys, without losing the graph
+- [x] Live controls: change the target and the time with the arrow keys, without losing the graph (#16)
 - [ ] Friendlier menu: show the current case temperature and explain values that do nothing

@@ -34,3 +34,50 @@ func valuesThatAreNotNumbersAreRejected(option: String, value: String) {
 @Test(arguments: ["-h", "--help"]) func helpIsRecognized(option: String) throws {
   #expect(try parse([option]) == .help)
 }
+
+@Test func arrowKeysAndRAreControls() {
+  #expect(
+    controls(in: Array("\u{1B}[A\u{1B}[B\u{1B}[C\u{1B}[D".utf8)) == [
+      .warmer, .cooler, .longer, .shorter,
+    ])
+  #expect(controls(in: Array("\u{1B}OA r R".utf8)) == [.warmer, .reset, .reset])
+  #expect(controls(in: Array("xA[B\u{1B}[Z\u{1B}[".utf8)) == [])
+}
+
+private func change(
+  _ control: Control, _ options: Options, elapsed: Double = 0, start: Options = Options()
+) -> Options {
+  options.changed(by: control, start: start, case: 30.6, elapsed: elapsed)
+}
+
+@Test func theTargetMovesByOneDegree() {
+  #expect(change(.warmer, Options(target: 35.5)).target == 36.5)
+  #expect(change(.cooler, Options(target: 35.5)).target == 34.5)
+  #expect(change(.warmer, Options()).target == .infinity)
+}
+
+@Test func theFirstStepDownFromNoTargetHoldsTheCurrentWarmth() {
+  #expect(change(.cooler, Options()).target == 31)
+}
+
+@Test func theTimeMovesByFiveMinutes() {
+  #expect(change(.longer, Options(minutes: 30)).minutes == 35)
+  #expect(change(.shorter, Options(minutes: 30)).minutes == 25)
+  #expect(change(.longer, Options()).minutes == .infinity)
+}
+
+@Test func theFirstStepDownFromNoTimeLimitLeavesHalfAnHour() {
+  #expect(change(.shorter, Options(), elapsed: 600).minutes == 40)
+}
+
+@Test func lessTimeNeverEndsTheSessionAtOnce() {
+  #expect(change(.shorter, Options(minutes: 30), elapsed: 25 * 60).minutes == 30)
+  #expect(change(.shorter, Options(minutes: 30), elapsed: 24 * 60).minutes == 25)
+}
+
+@Test func resetGoesBackToTheStartUnlessThatTimeIsOver() {
+  let (start, now) = (Options(target: .infinity, minutes: 10), Options(target: 33, minutes: 30))
+  #expect(change(.reset, now, elapsed: 60, start: start) == start)
+  #expect(
+    change(.reset, now, elapsed: 900, start: start) == Options(target: .infinity, minutes: 30))
+}

@@ -82,6 +82,11 @@ func theDashboardSaysWhatItIsDoing(effort: Double, text: String) {
   }
 }
 
+@Test func theKeysAreListedWhereThereIsRoom() {
+  #expect(screen(80, 24).joined().contains("↑↓ target  ·  ←→ time  ·  r reset  ·  q to stop"))
+  #expect(screen(40, 24).map(trimmed).contains("q to stop"))
+}
+
 @Test func theGraphShowsHowFarBackItGoes() throws {
   let wide = try #require(screen(80, 24).first { $0.contains("33.5 C to 34.0 C") })
   #expect(trimmed(wide).hasPrefix("2:05 ago ") && trimmed(wide).hasSuffix(" now"))

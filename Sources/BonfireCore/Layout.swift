@@ -173,6 +173,9 @@ private func center(_ line: Line, width: Int) -> Line {
   return [Span(Style.plain, String(repeating: " ", count: room / 2))] + clipped
 }
 
+private let stopKey = "q to stop"
+private let allKeys = "↑↓ target  ·  ←→ time  ·  r reset  ·  \(stopKey)"
+
 /// Lay the dashboard out as centered lines that fit the terminal.
 func render(_ status: Status, target: Double, history: [Double], width: Int, height: Int)
   -> [Line]
@@ -195,7 +198,10 @@ func render(_ status: Status, target: Double, history: [Double], width: Int, hei
     blocks.insert(historyBlock(history, elapsed: status.elapsed, room: room, rows: rows), at: 2)
   }
   var lines = blocks.flatMap { used + gaps <= height ? $0 + [[]] : $0 }
-  lines = lines.prefix(max(0, height - 1)) + [[Span(Style.plain, "q to stop")]]
+  lines =
+    lines.prefix(max(0, height - 1)) + [
+      [Span(Style.plain, allKeys.count <= room ? allKeys : stopKey)]
+    ]
   let above = max(0, (height - lines.count) / 2)
   let below = max(0, height - above - lines.count)
   return Array(repeating: [], count: above) + lines.map { center($0, width: width) }

@@ -54,7 +54,7 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                           q to stop
+      ↑↓ target  ·  ←→ time  ·  r reset  ·  q to stop
 ```
 
 - The line under the name says what Bonfire is doing: heating at full effort, easing off near the target, or holding because the case is warm enough.
@@ -62,6 +62,16 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
 - **Chip** is the hottest part of the processor.
 - The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
+
+While it runs, these keys change the session and keep the graph:
+
+| Key | What it does |
+| --- | --- |
+| Up, Down | Raise or lower the target by 1 C. Without a target, Down holds the case at its current temperature, rounded up. |
+| Right, Left | Add or take away 5 minutes. Without a time limit, Left sets one that ends in 30 minutes. |
+| `r` | Go back to the target and time that the session started with |
+
+Left never ends the session: it does nothing in the last 5 minutes. `r` keeps the current time limit if the one from the start is already over.
 
 Press `q` or Ctrl-C to stop. At the end Bonfire says how much the case warmed and how long it took, for example `Case 30.6 C -> 35.0 C in 24:10`.
 
