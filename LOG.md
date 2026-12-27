@@ -67,3 +67,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: removed the Python version, its tools and its CI job, rewrote the README and `AGENTS.md`, and recorded the decision in `docs/decisions/0002-swift.md`. The CI job is still called `check`, because the branch protection requires that name.
 - Learned: the Swift version draws about 3 W less than Python in short runs on an M3 Pro, but its 10-minute session still warmed the case by 1.8 C. Python warmed it by 1.2 C in its 10-minute run on the day before; the starting conditions differed, so the two do not compare.
 - Failed: nothing. Not tested: the Swift version on battery, a Mac without fans, and building without the full Xcode.
+
+## 2026-12-27: README intro (#12)
+
+- Done: added the user's new introduction and campfire image to the README. The image went from 6.8 MB to 0.5 MB, because every clone downloads it.
+- Learned: nothing new.
+- Failed: nothing.

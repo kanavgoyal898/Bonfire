@@ -1,6 +1,8 @@
 # Bonfire
 
-A small terminal dashboard that warms a cold MacBook by running heavy computation on its CPU and GPU.
+**A hand-warmer for your MacBook.** On cold winter days, aluminium gets icy. Bonfire puts a closed-loop load on your CPU and GPU to warm the whole case up — and watches the temperatures the whole time, and stops if macOS reports serious thermal pressure.
+
+<img src="docs/assets/image.jpg" alt="Pixel-art campfire glowing in the dark" width="100%">
 
 ## Install
 
