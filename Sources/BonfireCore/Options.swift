@@ -68,6 +68,14 @@ func parse(_ arguments: [String]) throws(UsageError) -> Command {
 /// A key that changes or stops the running session.
 enum Control { case warmer, cooler, longer, shorter, reset, stop }
 
+/// A key as the setup screen sees it. A session uses only the controls.
+enum Key: Equatable {
+  case control(Control)
+  case enter, tab, backspace, endOfInput
+  /// A part of what should be a number or inf.
+  case character(Character)
+}
+
 private let arrows: [UInt8: Control] = [
   UInt8(ascii: "A"): .warmer, UInt8(ascii: "B"): .cooler,
   UInt8(ascii: "C"): .longer, UInt8(ascii: "D"): .shorter,
@@ -83,9 +91,15 @@ struct KeyReader {
   /// Kept between reads, because a slow connection can deliver a sequence in parts.
   private var place = Place.outside
 
-  mutating func controls(in keys: [UInt8]) -> [Control] { keys.compactMap { control($0) } }
+  mutating func keys(in bytes: [UInt8]) -> [Key] { bytes.compactMap { key($0) } }
 
-  private mutating func control(_ key: UInt8) -> Control? {
+  mutating func controls(in bytes: [UInt8]) -> [Control] {
+    keys(in: bytes).compactMap { key in
+      if case .control(let control) = key { control } else { nil }
+    }
+  }
+
+  private mutating func key(_ key: UInt8) -> Key? {
     let before = place
     place = .outside
     switch (before, key) {
@@ -95,11 +109,19 @@ struct KeyReader {
     // Old terminals, such as the `screen` of macOS, send a click as ESC [ M and three raw bytes.
     case (.afterBracket, UInt8(ascii: "M")): place = .inClick(left: 3)
     case (.inClick(let left), _): place = left > 1 ? .inClick(left: left - 1) : .outside
-    case (.afterBracket, 0x40...0x7E), (.inSequence, 0x40...0x7E): return arrows[key]
+    case (.afterBracket, 0x40...0x7E), (.inSequence, 0x40...0x7E):
+      return arrows[key].map { .control($0) }
     case (.afterBracket, _), (.inSequence, _): place = .inSequence
-    case (_, UInt8(ascii: "r")), (_, UInt8(ascii: "R")): return .reset
-    case (_, UInt8(ascii: "q")), (_, UInt8(ascii: "Q")): return .stop
-    default: break
+    case (_, UInt8(ascii: "r")), (_, UInt8(ascii: "R")): return .control(.reset)
+    case (_, UInt8(ascii: "q")), (_, UInt8(ascii: "Q")): return .control(.stop)
+    case (_, 0x0A), (_, 0x0D): return .enter
+    case (_, 0x09): return .tab
+    case (_, 0x08), (_, 0x7F): return .backspace
+    case (_, 0x04): return .endOfInput
+    default:
+      // Anything visible counts, so that 36,5 is a mistake and not 365. Bytes of other alphabets
+      // only have to make the number invalid.
+      return key < 0x20 ? nil : .character(key < 0x7F ? Character(UnicodeScalar(key)) : "?")
     }
     return nil
   }

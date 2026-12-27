@@ -17,7 +17,7 @@ Bonfire is a small terminal dashboard that warms a cold MacBook by running heavy
 
 ## Layout
 
-- `Sources/BonfireCore/`: the application. `Bonfire.swift` is the command, `Options.swift` the command line and the keys that change a session, `Terminal.swift` the menu, keys, signals and live view, `Layout.swift` the dashboard layout, `Session.swift` the control loop, `Sensors.swift` the macOS readings, `Heater.swift` the CPU and GPU work, `Awake.swift` the sleep prevention.
+- `Sources/BonfireCore/`: the application. `Bonfire.swift` is the command, `Options.swift` the command line and the keys that change a session, `Setup.swift` the choices before a session, `Terminal.swift` keys, signals and the live view, `Layout.swift` the layout of the setup and the dashboard, `Progress.swift` the gain and the estimate, `Session.swift` the control loop, `Sensors.swift` the macOS readings, `Heater.swift` the CPU and GPU work, `Awake.swift` the sleep prevention.
 - `Sources/bonfire/`: only starts the application.
 - `tests/BonfireCoreTests/`: the tests. `tests/FakeBonfire/` is the real command with fake sensors and no heat, for the terminal tests.
 - `docs/decisions/`: decision records.

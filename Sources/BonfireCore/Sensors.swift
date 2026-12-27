@@ -1,6 +1,7 @@
 // Read temperatures from macOS, without sudo.
 
 import Foundation
+import IOKit.ps
 
 // Private IOHID constants for temperature sensors, the ones menu bar monitors use.
 private let appleVendorPage = 0xFF00
@@ -85,6 +86,20 @@ final class MacSensors {
         return (name, floatValue(event, temperatureField))
       })
   }
+}
+
+/// The charge in percent while the Mac runs on its battery, or nil on a charger.
+func batteryInUse() -> Int? {
+  guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+    IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String?
+      == kIOPSBatteryPowerValue,
+    let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef],
+    let battery = sources.first,
+    let facts = IOPSGetPowerSourceDescription(info, battery)?.takeUnretainedValue()
+      as? [String: Any]
+  else { return nil }
+  // macOS gives this value in percent.
+  return facts[kIOPSCurrentCapacityKey] as? Int
 }
 
 /// Thermal pressure as macOS reports it: 0 nominal, 1 fair, 2 serious, 3 critical.
