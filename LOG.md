@@ -136,6 +136,6 @@ One entry for each PR a session opens, newest at the end.
 
 ## 2026-12-27: Richer dashboard (#23)
 
-- Done: the dashboard shows the gain, the time to the target, the matrix sizes and the battery, and one screen serves the setup and the session. 137 tests pass. Checked as pictures in dark and light at 34 to 100 columns, and with the real sensors in a pseudo-terminal for about a minute.
+- Done: the dashboard shows the gain, the time to the target, the matrix sizes and the battery, and one screen serves the setup and the session. 139 tests pass. Checked as pictures in dark and light at 34 to 100 columns, and with the real sensors in a pseudo-terminal for about a minute.
 - Learned: the battery sensor has steps of 0.05 C and changes every few seconds, so the speed of the last minute is usable. Against an 8-minute run, the estimate was typically 0.4 minutes off, and up to 2.5 minutes too early in the first rush. That run raised the case from 33.0 C to 38.5 C, much more than the README said for an older load.
-- Failed: a line kept free for messages left a hole in the setup screen; the messages now use the line under the name. Not tested: `levelled off` on a real Mac, a switch between battery and charger, and Terminal and iTerm2 by eye.
+- Failed: a line kept free for messages left a hole in the setup screen; the messages now use the line under the name. The code review found that minutes of holding counted as `levelled off` when the target went up, and that `36,5` was read as 365 because the comma was dropped. Both are fixed with tests. Not tested: `levelled off` on a real Mac, a switch between battery and charger, and Terminal and iTerm2 by eye.

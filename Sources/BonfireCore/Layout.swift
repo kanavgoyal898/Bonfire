@@ -260,7 +260,7 @@ private let stopKey = "q to stop"
 
 /// Lay the dashboard out as centered lines that fit the terminal.
 func render(
-  _ status: Status, target: Double, history: [Double], details: [String] = [], width: Int,
+  _ status: Status, target: Double, history: History, details: [String] = [], width: Int,
   height: Int
 ) -> [Line] {
   let room = roomIn(width)
@@ -282,7 +282,7 @@ func render(
     let rows = min(largestGraphRows, free - air >= airyGraphRows ? free - air : free)
     guard rows >= smallestGraphRows else { return nil }
     arrangement.blocks[3] = historyBlock(
-      history, target: target, elapsed: status.elapsed, room: room, rows: rows)
+      history.values, target: target, elapsed: status.elapsed, room: room, rows: rows)
     return arrangement
   }
   let stop = [plain(stopKey)]

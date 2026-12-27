@@ -14,10 +14,24 @@ private let levelSpeed = 0.02
 private let smallestGainC = 0.05
 private let longestEstimateMinutes = 60.0
 
+/// The case temperatures since the start, one per second.
+struct History {
+  private(set) var values: [Double]
+  /// How many of the newest readings came at full effort without a break.
+  private(set) var atFullEffort: Int
+
+  init(_ values: [Double] = []) { (self.values, atFullEffort) = (values, values.count) }
+
+  mutating func record(_ caseC: Double, effort: Double) {
+    values.append(caseC)
+    atFullEffort = effort >= 1 ? atFullEffort + 1 : 0
+  }
+}
+
 /// The slope of the straight line that fits the newest readings best, in degrees per minute.
-private func speed(_ history: [Double], over count: Int) -> Double? {
-  guard history.count > count else { return nil }
-  let values = history.suffix(count)
+private func speed(_ readings: ArraySlice<Double>, over count: Int) -> Double? {
+  guard readings.count > count else { return nil }
+  let values = readings.suffix(count)
   let middle = Double(count - 1) / 2
   let mean = values.reduce(0, +) / Double(count)
   var (rise, run) = (0.0, 0.0)
@@ -30,16 +44,19 @@ private func speed(_ history: [Double], over count: Int) -> Double? {
 }
 
 /// The gain so far, and what to expect, in parts. The history is not empty.
-func progress(_ history: [Double], _ status: Status, target: Double) -> [String] {
+func progress(_ history: History, _ status: Status, target: Double) -> [String] {
   let caseC = status.reading.case
-  let gain = caseC - history[0]
+  let gain = caseC - history.values[0]
   let soFar =
     abs(gain) < smallestGainC ? "no change yet" : String(format: "%+.1f C so far", gain)
   guard status.effort > 0 else { return [soFar] }
-  if status.effort >= 1, let speed = speed(history, over: levelReadings), abs(speed) < levelSpeed {
+  // Minutes of holding say nothing about how fast full effort warms the case.
+  let isFull = status.effort >= 1
+  let readings = isFull ? history.values.suffix(history.atFullEffort) : history.values[...]
+  if isFull, let speed = speed(readings, over: levelReadings), abs(speed) < levelSpeed {
     return [soFar, "levelled off at \(fixed(caseC)) C"]
   }
-  guard let speed = speed(history, over: speedReadings), speed >= slowestWarming else {
+  guard let speed = speed(readings, over: speedReadings), speed >= slowestWarming else {
     return [soFar]
   }
   guard target.isFinite else { return [soFar, "warming \(fixed(speed)) C per minute"] }

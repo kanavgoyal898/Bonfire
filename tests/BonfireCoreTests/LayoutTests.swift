@@ -11,7 +11,8 @@ private func screen(
   history: [Double] = [33.5, 34.04], details: [String] = []
 ) -> [String] {
   render(
-    status, target: target, history: history, details: details, width: width, height: height
+    status, target: target, history: History(history), details: details, width: width,
+    height: height
   )
   .map { $0.map(\.text).joined() }
 }
@@ -87,7 +88,7 @@ func anEndlessTargetHasNoLine(target: Double) {
 }
 
 @Test func theTargetLineHasTheTerminalsOwnColor() throws {
-  let lines = render(status, target: 35, history: [33, 34], width: 80, height: 24)
+  let lines = render(status, target: 35, history: History([33, 34]), width: 80, height: 24)
   let line = try #require(lines.first { $0.contains { $0.text.contains("target ─") } })
   #expect(line.filter { $0.text.contains("─") }.allSatisfy { $0.style == Style.plain })
 }
@@ -265,14 +266,15 @@ func colorsStandOutOnLightAndDarkTerminals(style: String, background: [Double]) 
 }
 
 @Test(arguments: 16..<30) func theGraphAlwaysRunsFromVioletToRed(height: Int) {
-  let lines = render(status, target: .infinity, history: [33, 34], width: 80, height: height)
+  let lines = render(
+    status, target: .infinity, history: History([33, 34]), width: 80, height: height)
   let colors = lines.filter { $0.count == 2 && $0[1].text.contains("█") }.map { $0[1].style }
   #expect(colors.first == Style.spectrum.last)
   #expect(colors.last == Style.spectrum.first)
 }
 
 @Test func textAndBackgroundStayTheTerminalsOwn() {
-  for line in render(status, target: 35, history: [33, 34], width: 80, height: 24) {
+  for line in render(status, target: 35, history: History([33, 34]), width: 80, height: 24) {
     #expect(!paint(line).contains("48;"))
     for span in line where span.text.contains(where: { $0.isLetter || $0.isNumber }) {
       #expect(!span.style.contains("38;"))

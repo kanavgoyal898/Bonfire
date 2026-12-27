@@ -72,7 +72,7 @@ enum Control { case warmer, cooler, longer, shorter, reset, stop }
 enum Key: Equatable {
   case control(Control)
   case enter, tab, backspace, endOfInput
-  /// A part of a number, or of inf.
+  /// A part of what should be a number or inf.
   case character(Character)
 }
 
@@ -119,8 +119,9 @@ struct KeyReader {
     case (_, 0x08), (_, 0x7F): return .backspace
     case (_, 0x04): return .endOfInput
     default:
-      let character = Character(UnicodeScalar(key))
-      return "0123456789.-inf".contains(character) ? .character(character) : nil
+      // Anything visible counts, so that 36,5 is a mistake and not 365. Bytes of other alphabets
+      // only have to make the number invalid.
+      return key < 0x20 ? nil : .character(key < 0x7F ? Character(UnicodeScalar(key)) : "?")
     }
     return nil
   }

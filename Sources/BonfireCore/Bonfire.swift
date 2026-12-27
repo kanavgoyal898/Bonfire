@@ -115,7 +115,7 @@ private func heat(
         first = first ?? status
         last = status
         guard let dashboard else { return show(describe(status) + "\n") }
-        dashboard.record(status.reading.case)
+        dashboard.record(status)
         dashboard.show(status, target: options.target, details: details())
       },
       clock: { (.now - start) / .seconds(1) },

@@ -67,7 +67,7 @@ private func press(_ keys: String, _ setup: inout Setup) -> Setup.Outcome? {
   #expect(setup.options == Options())
 }
 
-@Test(arguments: ["1-2", ".", "nif", "--5"])
+@Test(arguments: ["1-2", ".", "nif", "--5", "36,5", "1e1x", "35 C"])
 func aMistakeIsExplainedAndCanBeFixed(text: String) {
   var setup = Setup(Options(target: 35))
   #expect(press(text + "\n\n", &setup) == nil)
@@ -75,6 +75,12 @@ func aMistakeIsExplainedAndCanBeFixed(text: String) {
   #expect(setup.options.target == 35 && setup.selected == .target)
   press(String(repeating: "\u{7F}", count: text.count) + "36\n", &setup)
   #expect(setup.options.target == 36 && setup.note(case: caseC).isEmpty)
+}
+
+@Test func aCharacterFromAnotherAlphabetIsNotDroppedSilently() {
+  var setup = Setup(Options(target: 35))
+  press("3\u{E9}6\n", &setup)
+  #expect(setup.options.target == 35 && !setup.note(case: caseC).isEmpty)
 }
 
 @Test func longInputStopsAtTheWidthOfItsColumn() {

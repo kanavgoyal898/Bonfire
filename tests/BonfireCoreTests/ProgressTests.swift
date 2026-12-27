@@ -7,11 +7,15 @@ private func readings(_ seconds: Int, rate: Double) -> [Double] {
   (0..<seconds).map { 30 + rate * Double($0) / 60 }
 }
 
-private func parts(_ history: [Double], target: Double = .infinity) -> [String] {
-  let now = history.last!
+private func parts(_ values: [Double], target: Double = .infinity) -> [String] {
+  parts(History(values), target: target)
+}
+
+private func parts(_ history: History, target: Double) -> [String] {
+  let now = history.values.last!
   let status = Status(
     reading: Reading(case: now, chip: 70), effort: effort(case: now, target: target),
-    elapsed: Double(history.count), secondsLeft: .infinity)
+    elapsed: Double(history.values.count), secondsLeft: .infinity)
   return progress(history, status, target: target)
 }
 
@@ -63,4 +67,16 @@ func theEstimateIsInWholeMinutes(target: Double, text: String) {
 
 @Test func whileHoldingThereIsNothingToWaitFor() {
   #expect(parts(readings(121, rate: 0.5), target: 30.5) == ["+1.0 C so far"])
+}
+
+@Test func minutesOfHoldingDoNotCountAsLevelledOff() {
+  var history = History([30])
+  for _ in 0..<400 { history.record(35, effort: 0) }
+  history.record(35, effort: 1)
+  #expect(parts(history, target: 37) == ["+5.0 C so far"])
+  // The speed, too, is that of the heating alone.
+  for second in 1...61 { history.record(35 + Double(second) / 60, effort: 1) }
+  #expect(parts(history, target: 38).last == "about 2 min to 38 C")
+  for _ in 0..<301 { history.record(36, effort: 1) }
+  #expect(parts(history, target: 38).last == "levelled off at 36.0 C")
 }

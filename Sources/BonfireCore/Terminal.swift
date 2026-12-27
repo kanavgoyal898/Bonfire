@@ -66,7 +66,7 @@ private let noKey: UInt8 = 0xFF
 final class Dashboard {
   static let tick = 1.0
   private let colored = ProcessInfo.processInfo.environment["NO_COLOR"] == nil
-  private var history: [Double] = []
+  private var history = History()
   private var settings = termios()
   private var isOpen = true
 
@@ -98,7 +98,7 @@ final class Dashboard {
   }
 
   /// Add a value to the graph. Its values are one tick apart, so a redraw must not add one.
-  func record(_ caseC: Double) { history.append(caseC) }
+  func record(_ status: Status) { history.record(status.reading.case, effort: status.effort) }
 
   func show(_ status: Status, target: Double, details: [String]) {
     draw {
