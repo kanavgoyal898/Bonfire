@@ -63,7 +63,9 @@ The dashboard stays centered in the window. The graph follows the spectrum of wh
 - The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
 
-Press `q` or Ctrl-C to stop. The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead; give it `--minutes`, or it runs until you stop it with Ctrl-C.
+Press `q` or Ctrl-C to stop. At the end Bonfire says how much the case warmed and how long it took, for example `Case 30.6 C -> 35.0 C in 24:10`.
+
+The dashboard adapts to the window: a narrow one stacks the values, and a short one hides the graph. Set `NO_COLOR=1` to turn the colors off. When the output goes to a file or a pipe, Bonfire prints a plain status line every 5 seconds instead; give it `--minutes`, or it runs until you stop it with Ctrl-C.
 
 Warming is slow: on an M3 Pro, a 10-minute run at full effort raised the case from 34.3 C to 35.5 C, and it levelled off there. A target above what the Mac can reach keeps it at full effort until the time is up.
 

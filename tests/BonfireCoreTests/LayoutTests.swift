@@ -28,6 +28,15 @@ func timeLeft(seconds: Double, text: String) {
   #expect(describe(status) == "case  34.0 C   chip  71.3 C   effort  50%   left 1:30")
 }
 
+@Test func theStatusLineSaysWhenThereIsNoTimeLimit() {
+  let endless = Status(reading: status.reading, effort: 1, elapsed: 0, secondsLeft: .infinity)
+  #expect(describe(endless).hasSuffix("effort 100%   no time limit"))
+}
+
+@Test func theSummarySaysHowMuchTheCaseWarmedAndHowLongItTook() {
+  #expect(summary(from: 30.62, to: 35, seconds: 1450) == "Case 30.6 C -> 35.0 C in 24:10")
+}
+
 @Test func graphRisesFromTheLowestToTheHighestValue() {
   #expect(graph([30, 31, 32], width: 3, rows: 2) == ["  █", "▁██"])
 }
