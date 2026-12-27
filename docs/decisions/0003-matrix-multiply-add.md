@@ -25,22 +25,26 @@ Something has to tell when a machine does not support a size. Memory alone is no
 ### 3. Grow while a product fits in the control cycle of 0.1 seconds
 
 - For: fits any Mac, and a faster one gets larger matrices without a change.
-- Against: each session tries one size too many, for about a second.
+- Against: each session tries one size too many, for about a second, and the size has to follow a Mac that gets busy.
 
 ## Decision
 
-Option 3. Every worker finds its own size when it starts to heat. It doubles the size after two products that fit in the cycle. After two that do not, or when there is no memory for the next size, it returns to the last size and stays there. Two of three products decide, so one hiccup does not.
+Option 3. Every worker finds its own size when it starts to heat. It doubles the size after two products that fit in the cycle, and halves it after two that do not. Two of three products decide, so one hiccup does not.
+
+After the first step back, a worker grows again only when its products take less than a sixteenth of the cycle. Twice the size takes 8 times as long, so the next size is then sure to fit, and a worker does not keep trying one that is too slow. This matters because the first size can be wrong for later: at 5% effort some CPU workers reached 4096, which is too slow at full effort.
+
+A size that the machine has no memory for is not tried again. The CPU's matrices together take at most an eighth of the Mac's memory.
 
 An M3 Pro settled at 1024 x 1024 on every CPU core and 4096 x 4096 on the GPU in all three runs, 1.1 to 1.3 seconds after the start.
 
-Power with the CPU and the GPU at work, in alternating runs read from the `PSTR` sensor for 4 seconds after 3 seconds of settling. The first three runs of the new load were before a change to how it gets its memory:
+Power with the CPU and the GPU at work, in alternating runs read from the `PSTR` sensor for 4 seconds after 3 seconds of settling. The code still changed in details between the runs:
 
 | Load | Runs | Mean |
 | --- | --- | --- |
-| The load of 0002 | 71.9, 60.2, 60.0, 68.7, 67.8 W | 65.7 W |
-| Growing matrices | 69.9, 71.2, 70.3, 69.9, 71.3 W | 70.5 W |
+| The load of 0002 | 71.9, 60.2, 60.0, 68.7, 67.8, 55.8, 56.3 W | 63.0 W |
+| Growing matrices | 69.9, 71.2, 70.3, 69.9, 71.3, 71.0, 67.6 W | 70.2 W |
 
-The ranges overlap, so the new load is at least as good, and perhaps a few watts better.
+The ranges overlap, because the old load varied more, from 56 to 72 W.
 
 ## Consequences
 

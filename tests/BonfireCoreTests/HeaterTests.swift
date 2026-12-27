@@ -143,6 +143,26 @@ func matricesGrowAsFarAsTheMachineAllows(secondsForOne: Double, size: Int) {
   #expect(settledSize(secondsForOne: 1e-9, hiccupAt: 256) == 256)
 }
 
+@Test func matricesFollowTheMachineWhenItGetsBusyAndFreeAgain() {
+  var growth = MatrixGrowth()
+  func run(secondsForOne: Double) -> Int {
+    for _ in 0..<200 { growth.finished(in: secondsForOne * pow(Double(growth.size), 3)) }
+    return growth.size
+  }
+  #expect(run(secondsForOne: 1e-9) == 256)
+  #expect(run(secondsForOne: 1e-7) == 64)
+  // The next size must be sure to fit now: twice the size takes 8 times as long.
+  #expect(run(secondsForOne: 1e-9) == 256)
+  #expect(run(secondsForOne: 0.8e-9) == 256)
+}
+
+@Test(arguments: [(8, 8, 2048), (18, 11, 2048), (128, 16, 8192)])
+func processorMatricesTakeAShareOfTheMemory(gigabytes: UInt64, workers: Int, largest: Int) {
+  let memory = gigabytes << 30
+  #expect(processorMatricesFit(size: largest, workers: workers, memory: memory))
+  #expect(!processorMatricesFit(size: largest * 2, workers: workers, memory: memory))
+}
+
 @Test func matricesStayAtTheLastSizeThatTheMachineCanHold() {
   var (tried, done) = ([Int](), [Int]())
   let work = growingWorker { size in
@@ -154,8 +174,37 @@ func matricesGrowAsFarAsTheMachineAllows(secondsForOne: Double, size: Int) {
     }
   }
   for _ in 0..<20 { #expect(work()) }
-  #expect(tried == [1, 2, 4, 8])
+  #expect(tried == [1, 2, 4, 8, 4])
   #expect(done.last == 4)
+}
+
+@Test func aSizeThatFailsWhileGrowingIsNotAFailure() {
+  var done = [Int]()
+  let work = growingWorker { size in
+    {
+      done.append(size)
+      return size < 8
+    }
+  }
+  for _ in 0..<20 { #expect(work()) }
+  #expect(done.last == 4)
+}
+
+@Test func steppingBackGoesOnUntilASizeFits() {
+  var (tried, done) = ([Int](), [Int]())
+  let work = growingWorker { size in
+    // Memory runs short after the largest size was tried.
+    if tried.contains(8) && size == 4 { return nil }
+    tried.append(size)
+    return {
+      done.append(size)
+      if size == 8 { Thread.sleep(forTimeInterval: 0.15) }
+      return true
+    }
+  }
+  for _ in 0..<20 { #expect(work()) }
+  #expect(tried == [1, 2, 4, 8, 2])
+  #expect(done.last == 2)
 }
 
 @Test func aWorkerThatCannotStartOrFailsSaysSo() {

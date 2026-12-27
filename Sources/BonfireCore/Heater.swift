@@ -10,6 +10,12 @@ private let cycleSeconds = 0.1
 private let stopSeconds = 2.0
 /// Three of the longest waits between two checks of the control loop.
 private let effortSeconds = 15.0
+/// A product of twice the size takes 8 times as long. This is twice that, to be sure.
+private let regrowthMargin = 16.0
+/// The CPU's matrices take at most this share of the memory, to leave room for other programs.
+private let memoryShare = 1.0 / 8
+private let matricesPerProduct = 4
+
 /// How long a worker computes in each cycle. It sleeps for the rest.
 func busySeconds(_ effort: Double) -> Double { effort * cycleSeconds }
 
@@ -27,24 +33,35 @@ package typealias Work = () -> Bool
 /// fit in a cycle. Two of three products decide, so that one hiccup does not.
 struct MatrixGrowth {
   private(set) var size = 1
+  /// The largest size that worked so far.
+  private(set) var proven = 0
+  private var refused = Int.max
   private var isSettled = false
-  private var (fitting, overlong) = (0, 0)
+  private var (fitting, fast, overlong) = (0, 0, 0)
 
   mutating func finished(in seconds: Double) {
-    guard !isSettled else { return }
-    if seconds <= cycleSeconds { fitting += 1 } else { overlong += 1 }
-    if fitting == 2 {
-      size *= 2
-      (fitting, overlong) = (0, 0)
-    } else if overlong == 2 {
+    proven = max(proven, size)
+    if seconds > cycleSeconds { overlong += 1 } else { fitting += 1 }
+    // After the first step back, the next size is tried only when it is sure to fit.
+    if seconds <= (isSettled ? cycleSeconds / regrowthMargin : cycleSeconds) { fast += 1 }
+    if overlong == 2 {
       stepBack()
+    } else if fitting == 2 {
+      if fast == 2 && size * 2 < refused { size *= 2 }
+      (fitting, fast, overlong) = (0, 0, 0)
     }
   }
 
-  /// Returns to the last size that worked, for good.
-  mutating func stepBack() {
+  /// The machine cannot hold this size, so it is not tried again.
+  mutating func refuse() {
+    refused = size
+    stepBack()
+  }
+
+  private mutating func stepBack() {
     size = max(1, size / 2)
     isSettled = true
+    (fitting, fast, overlong) = (0, 0, 0)
   }
 }
 
@@ -52,18 +69,25 @@ struct MatrixGrowth {
 /// size that the machine cannot hold.
 func growingWorker(_ makeWork: @escaping (Int) -> Work?) -> Work {
   var growth = MatrixGrowth()
-  guard var work = makeWork(growth.size) else { return { false } }
+  var work = makeWork(growth.size)
   return {
-    let (size, start) = (growth.size, ContinuousClock.now)
-    guard work() else { return false }
-    growth.finished(in: (ContinuousClock.now - start) / .seconds(1))
-    guard growth.size != size else { return true }
-    if let next = makeWork(growth.size) {
-      work = next
+    let (size, start) = (growth.size, SuspendingClock.now)
+    if work?() == true {
+      growth.finished(in: (SuspendingClock.now - start) / .seconds(1))
+    } else if size == 1 || size <= growth.proven {
+      return false
     } else {
-      growth.stepBack()
+      growth.refuse()
     }
-    return true
+    guard growth.size != size else { return true }
+    // The old matrices go first, to make room for the new ones.
+    work = nil
+    while true {
+      work = makeWork(growth.size)
+      if work != nil { return true }
+      if growth.size == 1 { return false }
+      growth.refuse()
+    }
   }
 }
 
@@ -114,18 +138,19 @@ final class Heater: Sendable {
   private func heat(_ work: Work) {
     var overrun = 0.0
     while running.load(ordering: .relaxed) {
-      let start = ContinuousClock.now
+      // This clock stands still while the Mac sleeps, so a sleep does not count as work.
+      let start = SuspendingClock.now
       let effort = currentEffort
       let busy = Duration.seconds(busySeconds(effort) - overrun)
-      while ContinuousClock.now - start < busy {
+      while SuspendingClock.now - start < busy {
         guard autoreleasepool(invoking: work) else {
           healthy.store(false, ordering: .relaxed)
           return
         }
       }
-      let worked = (ContinuousClock.now - start) / .seconds(1)
+      let worked = (SuspendingClock.now - start) / .seconds(1)
       Thread.sleep(until: Date(timeIntervalSinceNow: cycleSeconds - worked))
-      let length = (ContinuousClock.now - start) / .seconds(1)
+      let length = (SuspendingClock.now - start) / .seconds(1)
       overrun = overrunSeconds(after: overrun, effort: effort, worked: worked, length: length)
     }
   }
@@ -179,6 +204,12 @@ final class Matrix {
   deinit { munmap(numbers.baseAddress, numbers.count * MemoryLayout<Float>.stride) }
 }
 
+/// Whether matrices of this size leave enough memory, when every CPU worker has them.
+func processorMatricesFit(size: Int, workers: Int, memory: UInt64) -> Bool {
+  let bytes = Double(size * size * MemoryLayout<Float>.stride * matricesPerProduct * workers)
+  return bytes <= Double(memory) * memoryShare
+}
+
 /// CPU work: A x B + C with square matrices of new random numbers.
 struct RandomArithmetic {
   let a, b, c, result: Matrix
@@ -208,7 +239,12 @@ struct RandomArithmetic {
   static func worker() -> Work {
     growingWorker { size in
       var seed = SystemRandomNumberGenerator()
-      guard var arithmetic = RandomArithmetic(size: size, using: &seed) else { return nil }
+      let machine = ProcessInfo.processInfo
+      guard
+        processorMatricesFit(
+          size: size, workers: machine.activeProcessorCount, memory: machine.physicalMemory),
+        var arithmetic = RandomArithmetic(size: size, using: &seed)
+      else { return nil }
       return { arithmetic.run().isFinite }
     }
   }
