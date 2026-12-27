@@ -25,6 +25,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - The CPU and the GPU now both heat with A x B + C on square random matrices, which grow from 1 x 1 to the largest size that the Mac keeps up with. (#22)
 - A setup screen in the style of the dashboard replaces the two questions of the start menu. Set the target and the time with the arrow keys or by typing, and press Enter to start. (#23)
 - Narrow windows list all keys, on several lines. (#23)
+- The graph is an area in one color, which goes from blue to red as the chip gets hotter, instead of a spectrum from bottom to top. The dot of the chip has the same color, and the dot of the case is now violet. (#24)
 
 ### Fixed
 

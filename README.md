@@ -55,7 +55,7 @@ The brackets mark the selected value. Change the values with the arrow keys, or 
 
 Options that you give on the command line are already filled in. There is no such screen when the input or the output is a file or a pipe.
 
-The dashboard stays centered in the window. The graph follows the spectrum of white light, from violet at the bottom to red at the top. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
+The dashboard stays centered in the window. The whole graph has one color, which follows the chip: blue at 45 C or below, then teal, green, yellow and orange, to red at about 75 C. The colors work on light and dark terminals, and it keeps your terminal's own background and text color. This is an example with made-up values:
 
 ```
                                 Bonfire
@@ -84,9 +84,9 @@ target ────────────────────────�
 
 - The line under the name says what Bonfire is doing: heating at full effort, easing off near the target, or holding because the case is warm enough.
 - **Case** is the battery temperature. The battery lies under the palm rests, so it is close to what your hands feel, but it is not the surface itself.
-- **Chip** is the hottest part of the processor.
+- **Chip** is the hottest part of the processor. Its dot has the same color as the graph.
 - The line above the graph says how much the case has warmed and how long the target will take. The time appears after a minute. It assumes that the case keeps warming as fast as in the last minute, but warming slows down, so expect it to take somewhat longer, above all in the first minutes. Without a target you see the speed instead. `levelled off` means that the case has not warmed for 5 minutes at full effort, so it will hardly get warmer.
-- The graph shows the case temperature since the start. Below it are how long ago the start was, and the lowest and highest value. A line marks the target. The graph stretches to include it, so a target far away makes the curve flatter.
+- The height of the graph shows the case temperature since the start, and its color shows how hot the chip is now. Below it are how long ago the start was, and the lowest and highest value. A line marks the target. The graph stretches to include it, so a target far away makes the curve flatter.
 - **Effort**, also shown as the thin bar, is how hard Bonfire works. It falls from 100% to 0% over the last degree below the target, and stays at 100% without a target.
 - The line near the bottom shows the size of the matrices that the CPU and the GPU multiply. They grow to what your Mac can keep up with. It also shows the battery's charge when the Mac is not on a charger.
 

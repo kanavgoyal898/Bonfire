@@ -26,10 +26,18 @@ enum Style {
   static let gray = "38;5;244"
   static let plain = "0"
   static let bold = "1"
-  /// The visible spectrum of white light, the graph's colors from bottom to top.
-  static let spectrum = [violet, blue, teal, green, yellow, orange, red]
+  /// The colors of the chip, and with it of the graph, from cool to hot.
+  static let heatScale = [blue, teal, green, yellow, orange, red]
+
+  static func heat(chip: Double) -> String {
+    let share = min(1, max(0, (chip - coolChipC) / (hotChipC - coolChipC)))
+    return heatScale[Int((share * Double(heatScale.count - 1)).rounded())]
+  }
 }
 
+/// An M3 Pro's chip is at about 45 C when idle and just under 75 C at full effort.
+private let coolChipC = 45.0
+private let hotChipC = 75.0
 private let blocks = Array(" ▁▂▃▄▅▆▇█")
 private let steps = blocks.count - 1
 /// A flat line should look flat, so the graph never zooms in further than this.
@@ -156,8 +164,8 @@ private struct Stat {
 
 private func temperatures(_ reading: Reading) -> [Stat] {
   [
-    Stat(name: "case", value: "\(fixed(reading.case)) C", color: Style.red),
-    Stat(name: "chip", value: "\(fixed(reading.chip)) C", color: Style.violet),
+    Stat(name: "case", value: "\(fixed(reading.case)) C", color: Style.violet),
+    Stat(name: "chip", value: "\(fixed(reading.chip)) C", color: Style.heat(chip: reading.chip)),
   ]
 }
 
@@ -213,14 +221,13 @@ private func colored(_ row: String, _ color: String) -> Line {
 }
 
 private func historyBlock(
-  _ history: [Double], target: Double, elapsed: Double, room: Int, rows: Int
+  _ history: [Double], target: Double, elapsed: Double, color: String, room: Int, rows: Int
 ) -> [Line] {
   let lines = graph(history, width: room, rows: rows, target: target)
-  let columns = zip((0..<rows).reversed(), lines).map { row, line in
-    colored(line, Style.spectrum[row * (Style.spectrum.count - 1) / (rows - 1)])
-  }
   let range = "\(fixed(history.min() ?? 0)) C to \(fixed(history.max() ?? 0)) C"
-  return columns + [[Span(Style.plain, timeAxis(from: elapsed, range: range, room: room))]]
+  return lines.map { colored($0, color) } + [
+    [Span(Style.plain, timeAxis(from: elapsed, range: range, room: room))]
+  ]
 }
 
 /// Clip a line to the width and pad it to the middle.
@@ -282,7 +289,8 @@ func render(
     let rows = min(largestGraphRows, free - air >= airyGraphRows ? free - air : free)
     guard rows >= smallestGraphRows else { return nil }
     arrangement.blocks[3] = historyBlock(
-      history.values, target: target, elapsed: status.elapsed, room: room, rows: rows)
+      history.values, target: target, elapsed: status.elapsed,
+      color: Style.heat(chip: status.reading.chip), room: room, rows: rows)
     return arrangement
   }
   let stop = [plain(stopKey)]

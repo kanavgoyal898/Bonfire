@@ -258,19 +258,42 @@ private func terminalColor(_ style: String) throws -> [Double] {
   return [levels[cube / 36], levels[cube / 6 % 6], levels[cube % 6]]
 }
 
-@Test(arguments: Style.spectrum + [Style.gray], [[255.0, 255, 255], [30, 30, 30], [0, 0, 0]])
+@Test(
+  arguments: Style.heatScale + [Style.violet, Style.gray],
+  [[255.0, 255, 255], [30, 30, 30], [0, 0, 0]]
+)
 func colorsStandOutOnLightAndDarkTerminals(style: String, background: [Double]) throws {
   let pair = [luminance(try terminalColor(style)), luminance(background)]
   // WCAG AA for graphics.
   #expect((pair.max()! + 0.05) / (pair.min()! + 0.05) >= 3)
 }
 
-@Test(arguments: 16..<30) func theGraphAlwaysRunsFromVioletToRed(height: Int) {
+@Test(arguments: [
+  (-5.0, Style.blue), (45.0, Style.blue), (60.0, Style.yellow), (75.0, Style.red),
+  (110.0, Style.red),
+])
+func theChipColorRunsFromBlueToRed(chip: Double, color: String) {
+  #expect(Style.heat(chip: chip) == color)
+}
+
+@Test func aHotterChipNeverLooksCooler() throws {
+  let steps = try (30...90).map { chip in
+    try #require(Style.heatScale.firstIndex(of: Style.heat(chip: Double(chip))))
+  }
+  #expect(steps == steps.sorted())
+  #expect(Set(steps).count == Style.heatScale.count)
+}
+
+@Test(arguments: [40.0, 60, 90]) func theWholeGraphHasTheColorOfTheChip(chip: Double) {
+  let status = Status(
+    reading: Reading(case: 34, chip: chip), effort: 1, elapsed: 60, secondsLeft: 90)
   let lines = render(
-    status, target: .infinity, history: History([33, 34]), width: 80, height: height)
-  let colors = lines.filter { $0.count == 2 && $0[1].text.contains("█") }.map { $0[1].style }
-  #expect(colors.first == Style.spectrum.last)
-  #expect(colors.last == Style.spectrum.first)
+    status, target: 36, history: History([33, 34]), width: 80, height: 30)
+  let area = lines.joined().filter { $0.text.contains { "▁▂▃▄▅▆▇█".contains($0) } }
+  #expect(!area.isEmpty && area.allSatisfy { $0.style == Style.heat(chip: chip) })
+  // The dot next to the chip's name explains the color.
+  let dots = lines.joined().filter { $0.text == "●" }.map(\.style)
+  #expect(dots == [Style.violet, Style.heat(chip: chip), Style.green])
 }
 
 @Test func textAndBackgroundStayTheTerminalsOwn() {

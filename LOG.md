@@ -139,3 +139,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: the dashboard shows the gain, the time to the target, the matrix sizes and the battery, and one screen serves the setup and the session. 139 tests pass. Checked as pictures in dark and light at 34 to 100 columns, and with the real sensors in a pseudo-terminal for about a minute.
 - Learned: the battery sensor has steps of 0.05 C and changes every few seconds, so the speed of the last minute is usable. Against an 8-minute run, the estimate was typically 0.4 minutes off, and up to 2.5 minutes too early in the first rush. That run raised the case from 33.0 C to 38.5 C, much more than the README said for an older load.
 - Failed: a line kept free for messages left a hole in the setup screen; the messages now use the line under the name. The code review found that minutes of holding counted as `levelled off` when the target went up, and that `36,5` was read as 365 because the comma was dropped. Both are fixed with tests. Not tested: `levelled off` on a real Mac, a switch between battery and charger, and Terminal and iTerm2 by eye.
+
+## 2026-12-27: Graph in the color of the chip (#24)
+
+- Done: the whole graph has one color, from blue at 45 C to red at about 75 C on the chip. The dot of the chip has the same color, so it explains the graph; the dot of the case became violet, which the scale does not use. 141 tests pass.
+- Learned: in a real session of one minute at full effort on an M3 Pro, the chip went from 51.5 C to 68.0 C and the graph from teal over green and yellow to orange. Near the limit between two colors it switched back for one second twice.
+- Failed: nothing. Not tested: blue and red in a real session, other Macs, and Terminal and iTerm2 by eye.
