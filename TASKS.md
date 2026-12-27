@@ -17,3 +17,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Useful ending: how much the case warmed and how long it took, instead of the last reading (#15)
 - [x] Live controls: change the target and the time with the arrow keys, without losing the graph (#16)
 - [x] Friendlier menu: show the current case temperature and explain values that do nothing (#17)
+- [x] Target on the graph: a labeled line at the height of the target (#18)

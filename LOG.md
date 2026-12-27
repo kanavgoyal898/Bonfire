@@ -103,3 +103,9 @@ One entry for each PR a session opens, newest at the end.
 - Done: the menu shows the current case temperature and says when the target is already reached, and a time of 0 minutes or less ends with an explanation instead of `Time is up.` Both values are still accepted. 88 tests pass.
 - Learned: a reading that fails in the menu had to become a start error, because any other error there counts as the user leaving.
 - Failed: nothing. Not tested: a sensor that fails on a real Mac while the menu is open.
+
+## 2026-12-27: Target on the graph (#18)
+
+- Done: a labeled line marks the target on the graph, and the graph stretches to include it, so the distance left is visible. 92 tests pass.
+- Learned: a target far away would flatten the graph, so it is marked only within 10 C of the temperatures shown.
+- Failed: a test for the colors of the graph rows used a target of 35 C, which now adds empty rows above the graph; it runs without a target instead, and the line has its own color test. Not tested: a long real session.
