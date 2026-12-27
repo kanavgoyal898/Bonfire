@@ -34,8 +34,6 @@ private let blocks = Array(" ▁▂▃▄▅▆▇█")
 private let steps = blocks.count - 1
 /// A flat line should look flat, so the graph never zooms in further than this.
 private let smallestSpanC = 1.0
-/// The graph stretches to show a target this close. A target further away would flatten it.
-private let farthestTargetC = 10.0
 private let targetLabel = Array("target ")
 private let largestGraphRows = 8
 private let smallestGraphRows = 2
@@ -79,14 +77,13 @@ func graph(_ values: [Double], width: Int, rows: Int, target: Double = .infinity
   let newest = values.count - 1
   let columns = (0..<width).map { values[$0 * newest / max(1, width - 1)] }
   var (low, high) = (columns.min() ?? 0, columns.max() ?? 0)
-  let showsTarget = target >= low - farthestTargetC && target <= high + farthestTargetC
-  if showsTarget { (low, high) = (min(low, target), max(high, target)) }
+  if target.isFinite { (low, high) = (min(low, target), max(high, target)) }
   let span = max(high - low, smallestSpanC)
   func height(_ value: Double) -> Int {
     max(1, Int(((value - low) / span * Double(rows * steps)).rounded(.toNearestOrEven)))
   }
   let heights = columns.map(height)
-  let targetRow = showsTarget ? (height(target) - 1) / steps : nil
+  let targetRow = target.isFinite ? (height(target) - 1) / steps : nil
   return (0..<rows).reversed().map { row in
     let line = heights.map { blocks[min(steps, max(0, $0 - row * steps))] }
     guard row == targetRow else { return String(line) }
