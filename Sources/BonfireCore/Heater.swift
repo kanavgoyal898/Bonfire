@@ -33,14 +33,11 @@ package typealias Work = () -> Bool
 /// fit in a cycle. Two of three products decide, so that one hiccup does not.
 struct MatrixGrowth {
   private(set) var size = 1
-  /// The largest size that worked so far.
-  private(set) var proven = 0
   private var refused = Int.max
   private var isSettled = false
   private var (fitting, fast, overlong) = (0, 0, 0)
 
   mutating func finished(in seconds: Double) {
-    proven = max(proven, size)
     if seconds > cycleSeconds { overlong += 1 } else { fitting += 1 }
     // After the first step back, the next size is tried only when it is sure to fit.
     if seconds <= (isSettled ? cycleSeconds / regrowthMargin : cycleSeconds) { fast += 1 }
@@ -66,7 +63,8 @@ struct MatrixGrowth {
 }
 
 /// Work on matrices that grow to the largest size for this machine. `makeWork` returns nil for a
-/// size that the machine cannot hold.
+/// size that the machine cannot hold. A product that fails may only be too large, so the work fails
+/// when even 1 x 1 does.
 func growingWorker(_ makeWork: @escaping (Int) -> Work?) -> Work {
   var growth = MatrixGrowth()
   var work = makeWork(growth.size)
@@ -74,7 +72,7 @@ func growingWorker(_ makeWork: @escaping (Int) -> Work?) -> Work {
     let (size, start) = (growth.size, SuspendingClock.now)
     if work?() == true {
       growth.finished(in: (SuspendingClock.now - start) / .seconds(1))
-    } else if size == 1 || size <= growth.proven {
+    } else if size == 1 {
       return false
     } else {
       growth.refuse()

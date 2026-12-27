@@ -33,7 +33,7 @@ Option 3. Every worker finds its own size when it starts to heat. It doubles the
 
 After the first step back, a worker grows again only when its products take less than a sixteenth of the cycle. Twice the size takes 8 times as long, so the next size is then sure to fit, and a worker does not keep trying one that is too slow. This matters because the first size can be wrong for later: at 5% effort some CPU workers reached 4096, which is too slow at full effort.
 
-A size that the machine has no memory for is not tried again. The CPU's matrices together take at most an eighth of the Mac's memory.
+A size that fails, or that the machine has no memory for, is not tried again. Bonfire stops only when even 1 x 1 fails. The CPU's matrices together take at most an eighth of the Mac's memory.
 
 An M3 Pro settled at 1024 x 1024 on every CPU core and 4096 x 4096 on the GPU in all three runs, 1.1 to 1.3 seconds after the start.
 

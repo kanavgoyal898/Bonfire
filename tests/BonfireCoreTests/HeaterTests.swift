@@ -190,6 +190,24 @@ func processorMatricesTakeAShareOfTheMemory(gigabytes: UInt64, workers: Int, lar
   #expect(done.last == 4)
 }
 
+@Test func aSizeThatWorkedBeforeMayFailLaterButABrokenMachineIsNoticed() {
+  var (largestWorking, last) = (8, 0)
+  let work = growingWorker { size in
+    guard size <= 8 else { return nil }
+    return {
+      last = size
+      return size <= largestWorking
+    }
+  }
+  for _ in 0..<20 { #expect(work()) }
+  #expect(last == 8)
+  largestWorking = 4
+  for _ in 0..<20 { #expect(work()) }
+  #expect(last == 4)
+  largestWorking = 0
+  #expect((0..<20).contains { _ in !work() })
+}
+
 @Test func steppingBackGoesOnUntilASizeFits() {
   var (tried, done) = ([Int](), [Int]())
   let work = growingWorker { size in
