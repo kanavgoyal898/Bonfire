@@ -41,15 +41,22 @@ private func complain(_ message: String) {
 /// Run the command and return its exit code.
 package func bonfire(_ arguments: [String], on machine: Machine) -> Int32 {
   do {
-    guard case .run(let options) = try parse(arguments) else {
+    guard case .run(var options) = try parse(arguments) else {
       print(usage)
       return 0
     }
     let read = try machine.sensors()
     catchSignals()
     let inTerminal = isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1
-    let stop = try heat(
-      inTerminal ? try menu(options) : options, on: machine, read: read, inTerminal: inTerminal)
+    if inTerminal {
+      guard let now = try? read() else { throw SensorError("the temperature could not be read") }
+      options = try menu(options, case: now.case)
+    }
+    guard options.minutes > 0 else {
+      print("Nothing to do: Bonfire heats only when the time is more than 0 minutes.")
+      return 0
+    }
+    let stop = try heat(options, on: machine, read: read, inTerminal: inTerminal)
     switch stop {
     case .timeUp, .user: print(stop.rawValue)
     default:

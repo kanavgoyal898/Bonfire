@@ -16,4 +16,4 @@ The backlog for this repo. Add new tasks at the end. Mark a task done in the sam
 - [x] Clear dashboard: a line that says what Bonfire is doing, and the time span under the graph (#14)
 - [x] Useful ending: how much the case warmed and how long it took, instead of the last reading (#15)
 - [x] Live controls: change the target and the time with the arrow keys, without losing the graph (#16)
-- [ ] Friendlier menu: show the current case temperature and explain values that do nothing
+- [x] Friendlier menu: show the current case temperature and explain values that do nothing (#17)
